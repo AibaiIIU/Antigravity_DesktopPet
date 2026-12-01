@@ -79,7 +79,7 @@
 
 - **[English Documentation (README.md)](README.md)**
 - **[本地自定义形象规范与上传说明 (docs/CUSTOM_SKIN_SPEC.md)](docs/CUSTOM_SKIN_SPEC.md)**
-- **[未来版本更新计划 (ROADMAP.md)](ROADMAP.md)**
+- **[未来版本更新计划图 (ROADMAP_ZH.md)](ROADMAP_ZH.md)** / **[Roadmap EN (ROADMAP.md)](ROADMAP.md)**
 - **[版本更新日志 (CHANGELOG.md)](CHANGELOG.md)**
 
 ---
