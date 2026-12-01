@@ -10,9 +10,7 @@ const ENV_ROOT = path.resolve(PLUGIN_ROOT, '..', `${path.basename(PLUGIN_ROOT)}_
 const APP_DATA_DIR = path.join(ENV_ROOT, 'appdata');
 const BRIDGE_DIR = path.join(APP_DATA_DIR, 'bridge');
 const PORT = 47821;
-const TASK_NAME = fs.existsSync(path.join(PLUGIN_ROOT, 'app', 'AntigravityPet.exe'))
-  ? 'AntigravityPetLauncher'
-  : 'AibaiIIUPetLauncher';
+const TASK_NAME = 'AibaiIIUPetLauncher';
 
 function isEnLocale() {
   try {
@@ -106,11 +104,27 @@ function formatToolActivity(toolName, toolInput, en = false) {
     return {
       toolType: 'geek',
       message: en
-        ? `🔬 Hardhat & Oscilloscope running: ${String(summary).slice(0, 36)}`
-        : `🔬 戴工程帽调示波器 & 执行: ${String(summary).slice(0, 36)}`
+        ? `🧱 Chalkboard & Blocks running: ${String(summary).slice(0, 34)}`
+        : `🧱 积木工程 & 黑板公式推演: ${String(summary).slice(0, 34)}`
     };
   }
-  if (name.includes('edit_file') || name.includes('write_file')) {
+  if (name.includes('write_file') || name.includes('plan') || name.includes('subagent') || name.includes('workflow')) {
+    return {
+      toolType: 'geek',
+      message: en
+        ? `🧱 Building block architecture: ${baseName || toolName || 'module'}`
+        : `🧱 正在搭积木城堡构建模块: ${baseName || toolName || '新模块'}`
+    };
+  }
+  if (name.includes('search') || name.includes('grep') || name.includes('find') || name.includes('list') || name.includes('mcp')) {
+    return {
+      toolType: 'geek',
+      message: en
+        ? '🧱 Analyzing formulas on chalkboard...'
+        : '🧱 黑板粉笔推演与检索分析中...'
+    };
+  }
+  if (name.includes('edit_file')) {
     return {
       toolType: 'code',
       message: en
@@ -124,14 +138,6 @@ function formatToolActivity(toolName, toolInput, en = false) {
       message: en
         ? `👓 Inspecting file on holo-screen: ${baseName || 'file'}`
         : `👓 全息屏读取检视: ${baseName || '文件'}`
-    };
-  }
-  if (name.includes('search') || name.includes('grep') || name.includes('find')) {
-    return {
-      toolType: 'geek',
-      message: en
-        ? '🔬 Aligning optics & scanning workspace...'
-        : '🔬 调焦光学透镜检索信息中...'
     };
   }
   return {

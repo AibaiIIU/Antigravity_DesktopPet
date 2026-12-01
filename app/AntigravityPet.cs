@@ -629,23 +629,39 @@ namespace AibaiIIUPet
         static readonly uint ColSmokeDark   = PixelCanvas.Rgba(71, 85, 105, 210);
         static readonly uint ColSmokeLight  = PixelCanvas.Rgba(148, 163, 184, 175);
 
-        // Antigravity CLI 四色悬浮拱门 Logo 色板
-        static readonly uint ColAgyOutline  = PixelCanvas.Rgba(20, 26, 40);
-        static readonly uint ColAgyBlue     = PixelCanvas.Rgba(66, 133, 244);
-        static readonly uint ColAgyRed      = PixelCanvas.Rgba(234, 67, 53);
-        static readonly uint ColAgyYellow   = PixelCanvas.Rgba(251, 188, 5);
-        static readonly uint ColAgyGreen    = PixelCanvas.Rgba(52, 168, 83);
-        static readonly uint ColAgyCoreFace = PixelCanvas.Rgba(240, 249, 255, 155);
+        // Antigravity 白色主题悬浮舱 & CLI 四色悬浮拱门 Logo 色板
+        static readonly uint ColAgyOutline    = PixelCanvas.Rgba(20, 26, 40);
+        static readonly uint ColAgyBlue       = PixelCanvas.Rgba(66, 133, 244);
+        static readonly uint ColAgyRed        = PixelCanvas.Rgba(234, 67, 53);
+        static readonly uint ColAgyYellow     = PixelCanvas.Rgba(251, 188, 5);
+        static readonly uint ColAgyGreen      = PixelCanvas.Rgba(52, 168, 83);
+        static readonly uint ColAgyCoreFace   = PixelCanvas.Rgba(240, 249, 255, 165);
+        static readonly uint ColPodWhiteEdge  = PixelCanvas.Rgba(71, 85, 105);
+        static readonly uint ColPodWhiteDark  = PixelCanvas.Rgba(188, 200, 216);
+        static readonly uint ColPodWhiteMid   = PixelCanvas.Rgba(240, 244, 250);
+        static readonly uint ColPodWhiteLight = PixelCanvas.Rgba(255, 255, 255);
+        static readonly uint ColPodWhiteGlass = PixelCanvas.Rgba(228, 241, 255, 222);
+        static readonly uint ColPodWhiteTint  = PixelCanvas.Rgba(255, 255, 255, 95);
+        static readonly uint ColPodWhiteShine = PixelCanvas.Rgba(255, 255, 255, 175);
 
         public static void RenderFrame(PixelCanvas c, PetState state, int tick, bool isDragging, double pomodoroRatio, double teaRatio = 0.65, string outfit = "winter", int idleActivity = 0, string skinId = "antigravity")
         {
             c.Clear();
 
             bool isAgyLogo = !string.Equals(skinId ?? "antigravity", "classic_dango", StringComparison.OrdinalIgnoreCase);
+            uint podOutline = isAgyLogo ? ColPodWhiteEdge : ColOutline;
+            uint podDark    = isAgyLogo ? ColPodWhiteDark : ColTeaDark;
+            uint podMid     = isAgyLogo ? ColPodWhiteMid : ColTeaMid;
+            uint podLight   = isAgyLogo ? ColPodWhiteLight : ColTeaLight;
+            uint podCream   = isAgyLogo ? ColWhite : ColTeaCream;
+            uint glassBg    = isAgyLogo ? ColPodWhiteGlass : ColGlassBg;
+            uint glassTint  = isAgyLogo ? ColPodWhiteTint : ColGlassTint;
+            uint glassShine = isAgyLogo ? ColPodWhiteShine : ColGlassShine;
+
             int cx = 40;
             int podTop = 14;
 
-            // 1. 底部反重力悬浮光环与推进粒子（Antigravity 皮肤呈现四色零重力光环！）
+            // 1. 底部反重力悬浮光环与推进粒子（Antigravity 呈现四色零重力青蓝光环）
             int thrusterRx = (state == PetState.Ready || state == PetState.Coding) ? 16 : 13;
             if (tick % 4 < 2) thrusterRx += 1;
             if (teaRatio <= 0.001 && state == PetState.Blocked)
@@ -655,7 +671,7 @@ namespace AibaiIIUPet
             else if (isAgyLogo)
             {
                 c.FillEllipse(cx, 66, thrusterRx, 3, PixelCanvas.Rgba(56, 189, 248, 85));
-                c.FillEllipse(cx, 65, thrusterRx - 4, 2, PixelCanvas.Rgba(96, 165, 250, 190));
+                c.FillEllipse(cx, 65, thrusterRx - 4, 2, PixelCanvas.Rgba(66, 133, 244, 195));
                 uint[] agySparks = new[] { ColAgyBlue, ColAgyRed, ColAgyYellow, ColAgyGreen };
                 for (int i = 0; i < 4; i++)
                 {
@@ -676,39 +692,39 @@ namespace AibaiIIUPet
                 }
             }
 
-            // 2. 休眠舱顶盖与天线
+            // 2. 休眠舱顶盖与天线（Antigravity 主题使用纯白/银灰科技舱，团子使用暖茶棕舱）
             int antY = podTop - 6 + ((tick / 4) % 2);
-            c.FillRect(cx - 1, antY + 2, 2, podTop - antY, ColTeaDark);
-            uint ledCol = isAgyLogo ? ColHoloCyan : ColAmberBright;
+            c.FillRect(cx - 1, antY + 2, 2, podTop - antY, podDark);
+            uint ledCol = isAgyLogo ? ColAgyBlue : ColAmberBright;
             if (state == PetState.Coding) ledCol = ColHoloCyan;
             else if (state == PetState.Thinking) ledCol = (tick % 4 < 2) ? PixelCanvas.Rgba(129, 140, 248) : ColAmberBright;
-            else if (state == PetState.GeekLab) ledCol = PixelCanvas.Rgba(168, 85, 247);
+            else if (state == PetState.GeekLab) ledCol = ColAgyGreen;
             else if (state == PetState.Ready) ledCol = ColEmerald;
-            else if (state == PetState.Blocked) ledCol = (tick % 2 == 0) ? ColAlertRed : ColTeaDark;
+            else if (state == PetState.Blocked) ledCol = (tick % 2 == 0) ? ColAlertRed : podDark;
             c.FillEllipse(cx, antY, 2, 2, ledCol);
 
-            c.FillRect(24, podTop, 32, 9, ColTeaMid);
-            c.FillRect(26, podTop + 1, 28, 3, ColTeaLight);
-            c.FillRect(28, podTop + 1, 12, 2, ColTeaCream);
-            c.FillRect(23, podTop + 6, 34, 3, ColTeaDark);
-            c.DrawRectBorder(23, podTop, 34, 9, ColOutline);
-            c.SetPx(26, podTop + 4, ColOutline);
-            c.SetPx(53, podTop + 4, ColOutline);
+            c.FillRect(24, podTop, 32, 9, podMid);
+            c.FillRect(26, podTop + 1, 28, 3, podLight);
+            c.FillRect(28, podTop + 1, 12, 2, podCream);
+            c.FillRect(23, podTop + 6, 34, 3, podDark);
+            c.DrawRectBorder(23, podTop, 34, 9, podOutline);
+            c.SetPx(26, podTop + 4, podOutline);
+            c.SetPx(53, podTop + 4, podOutline);
             c.FillRect(cx - 5, podTop + 4, 10, 2, ledCol);
 
             // 3. 休眠舱透明观察玻璃舱室
             int glassY = podTop + 9;
             int glassH = 28;
-            c.FillRect(25, glassY, 30, glassH, isAgyLogo ? PixelCanvas.Rgba(24, 31, 45, 222) : ColGlassBg);
-            c.FillRect(26, glassY + 1, 28, glassH - 2, isAgyLogo ? PixelCanvas.Rgba(56, 189, 248, 28) : ColGlassTint);
+            c.FillRect(25, glassY, 30, glassH, glassBg);
+            c.FillRect(26, glassY + 1, 28, glassH - 2, glassTint);
             int scanY = glassY + 2 + (tick % (glassH - 4));
-            c.FillRect(26, scanY, 28, 1, PixelCanvas.Rgba(56, 189, 248, 38));
+            c.FillRect(26, scanY, 28, 1, PixelCanvas.Rgba(56, 189, 248, isAgyLogo ? (byte)55 : (byte)38));
 
-            // 4. 舱内角色（默认：Antigravity CLI 四色悬浮拱门 Logo / 经典：琥珀小团子）
-            int dangoBob = (state == PetState.Nap) ? 4 : ((tick / 3) % 2 == 0 ? 0 : 1);
-            if (state == PetState.Ready) dangoBob = -Math.Abs((int)(Math.Sin(tick * 0.8) * 3));
+            // 4. 舱内角色（轻微下移至 glassY+16，为帽子和头部饰品留出充足空间，彻底杜绝帽子穿模顶盖！）
+            int dangoBob = (state == PetState.Nap) ? 3 : ((tick / 3) % 2 == 0 ? 0 : 1);
+            if (state == PetState.Ready) dangoBob = Math.Max(-2, -Math.Abs((int)(Math.Sin(tick * 0.8) * 2)));
             int dangoCx = cx;
-            int dangoCy = glassY + 15 + dangoBob;
+            int dangoCy = glassY + 16 + dangoBob;
 
             if (isAgyLogo)
             {
@@ -727,21 +743,21 @@ namespace AibaiIIUPet
             c.FillRect(dangoCx - 7, dangoCy + 1, 2, 1, ColBlush);
             c.FillRect(dangoCx + 6, dangoCy + 1, 2, 1, ColBlush);
 
-            DrawDangoExpressionAndGear(c, state, tick, isDragging, dangoCx, dangoCy, outfit, idleActivity);
+            DrawDangoExpressionAndGear(c, state, tick, isDragging, dangoCx, dangoCy, glassY, outfit, idleActivity, isAgyLogo);
             DrawSeasonalOutfit(c, state, tick, dangoCx, dangoCy, podTop, glassY, outfit, isAgyLogo);
 
-            c.FillRect(27, glassY + 2, 2, glassH - 4, ColGlassShine);
-            c.FillRect(30, glassY + 4, 1, glassH - 8, PixelCanvas.Rgba(255, 255, 255, 45));
-            c.DrawRectBorder(24, glassY, 32, glassH, ColOutline);
+            c.FillRect(27, glassY + 2, 2, glassH - 4, glassShine);
+            c.FillRect(30, glassY + 4, 1, glassH - 8, PixelCanvas.Rgba(255, 255, 255, isAgyLogo ? (byte)95 : (byte)45));
+            c.DrawRectBorder(24, glassY, 32, glassH, podOutline);
 
-            // 5. 休眠舱底座与番茄钟能量槽
+            // 5. 休眠舱底座与能量槽（Antigravity 为额度值蓝条，团子为茶力值琥珀条）
             int baseY = glassY + glassH;
-            c.FillRect(22, baseY, 36, 9, ColTeaMid);
-            c.FillRect(23, baseY + 1, 34, 2, ColTeaLight);
-            c.FillRect(22, baseY + 6, 36, 3, ColTeaDark);
-            c.DrawRectBorder(21, baseY, 38, 9, ColOutline);
+            c.FillRect(22, baseY, 36, 9, podMid);
+            c.FillRect(23, baseY + 1, 34, 2, podLight);
+            c.FillRect(22, baseY + 6, 36, 3, podDark);
+            c.DrawRectBorder(21, baseY, 38, 9, podOutline);
 
-            c.FillRect(27, baseY + 3, 26, 3, ColOutline);
+            c.FillRect(27, baseY + 3, 26, 3, podOutline);
             if (pomodoroRatio > 0.0)
             {
                 int fillW = Math.Max(1, (int)Math.Round(24 * Math.Min(1.0, pomodoroRatio)));
@@ -752,22 +768,21 @@ namespace AibaiIIUPet
                 int teaW = Math.Max(1, (int)Math.Round(24 * Math.Min(1.0, teaRatio)));
                 uint barCol = (teaRatio <= 0.15)
                     ? ((tick % 2 == 0) ? ColAlertRed : ColBrass)
-                    : (isAgyLogo ? ColHoloCyan : ColBrass);
+                    : (isAgyLogo ? ColAgyBlue : ColBrass);
                 c.FillRect(28, baseY + 4, teaW, 1, barCol);
                 if (teaW >= 4)
                 {
                     int pulseX = 28 + (tick % Math.Max(1, teaW - 2));
-                    c.FillRect(pulseX, baseY + 4, 2, 1, ColAmberBright);
+                    c.FillRect(pulseX, baseY + 4, 2, 1, isAgyLogo ? ColWhite : ColAmberBright);
                 }
             }
             else
             {
-                // 茶力值归零空槽：闪烁微弱红点警告
                 if (tick % 2 == 0) c.SetPx(28, baseY + 4, ColAlertRed);
             }
 
             // 6. 舱外环绕道具与粒子特效
-            DrawExternalPropsAndEffects(c, state, tick, cx, podTop, glassY, baseY, outfit, idleActivity);
+            DrawExternalPropsAndEffects(c, state, tick, cx, podTop, glassY, baseY, outfit, idleActivity, isAgyLogo);
         }
 
         private static void DrawAntigravityMascotBody(PixelCanvas c, PetState state, int tick, int cx, int cy)
@@ -879,18 +894,22 @@ namespace AibaiIIUPet
 
                     if (state != PetState.GeekLab)
                     {
-                        c.FillRect(cx - 6, cy - 9, 12, 2, woolWhite);
-                        c.FillRect(cx - 5, cy - 12, 10, 3, scarfRed);
-                        c.FillRect(cx - 3, cy - 14, 6, 2, scarfRed);
-                        c.SetPx(cx - 2, cy - 11, woolWhite);
-                        c.SetPx(cx + 2, cy - 11, woolWhite);
-                        int pomShift = ((tick / 5) % 2 == 0) ? 0 : 1;
-                        c.FillEllipse(cx + pomShift, cy - 15, 2, 2, woolWhite);
+                        // 严格限制帽子与顶部绒球在玻璃舱内部 (y >= glassY + 2)，彻底杜绝穿模顶盖！
+                        int brimY = Math.Max(glassY + 6, cy - 8);
+                        c.FillRect(cx - 6, brimY, 12, 2, woolWhite);
+                        c.FillRect(cx - 5, brimY - 2, 10, 2, scarfRed);
+                        c.FillRect(cx - 3, brimY - 3, 6, 1, scarfRed);
+                        c.SetPx(cx - 2, brimY - 1, woolWhite);
+                        c.SetPx(cx + 2, brimY - 1, woolWhite);
+                        int pomX = cx + (((tick / 5) % 2 == 0) ? 0 : 1);
+                        int pomY = Math.Max(glassY + 2, brimY - 5);
+                        c.FillRect(pomX - 1, pomY, 3, 2, ColPodWhiteEdge);
+                        c.FillRect(pomX, pomY, 2, 1, woolWhite);
                     }
                 }
                 else
                 {
-                    // 经典团子暖红针织像素围脖与冬日毛线帽
+                    // 经典团子暖红针织像素围脖与冬日毛线帽（同步限制绝不穿模顶盖）
                     c.FillRect(cx - 8, cy + 5, 16, 3, scarfRed);
                     for (int sx = cx - 7; sx < cx + 7; sx += 3)
                     {
@@ -903,14 +922,16 @@ namespace AibaiIIUPet
 
                     if (state != PetState.GeekLab)
                     {
-                        c.FillRect(cx - 8, cy - 8, 16, 2, woolWhite);
-                        c.FillRect(cx - 7, cy - 11, 14, 3, scarfRed);
-                        c.FillRect(cx - 5, cy - 13, 10, 2, scarfRed);
-                        c.SetPx(cx - 4, cy - 10, woolWhite);
-                        c.SetPx(cx, cy - 10, woolWhite);
-                        c.SetPx(cx + 4, cy - 10, woolWhite);
-                        int pomShift = ((tick / 5) % 2 == 0) ? 0 : 1;
-                        c.FillEllipse(cx + pomShift, cy - 14, 2, 2, woolWhite);
+                        int brimY = Math.Max(glassY + 6, cy - 8);
+                        c.FillRect(cx - 8, brimY, 16, 2, woolWhite);
+                        c.FillRect(cx - 7, brimY - 2, 14, 2, scarfRed);
+                        c.FillRect(cx - 5, brimY - 3, 10, 1, scarfRed);
+                        c.SetPx(cx - 4, brimY - 1, woolWhite);
+                        c.SetPx(cx, brimY - 1, woolWhite);
+                        c.SetPx(cx + 4, brimY - 1, woolWhite);
+                        int pomX = cx + (((tick / 5) % 2 == 0) ? 0 : 1);
+                        int pomY = Math.Max(glassY + 2, brimY - 4);
+                        c.FillRect(pomX - 1, pomY, 2, 2, woolWhite);
                     }
                 }
             }
@@ -942,7 +963,7 @@ namespace AibaiIIUPet
             }
         }
 
-        private static void DrawDangoExpressionAndGear(PixelCanvas c, PetState state, int tick, bool isDragging, int cx, int cy, string outfit = "winter", int idleActivity = 0)
+        private static void DrawDangoExpressionAndGear(PixelCanvas c, PetState state, int tick, bool isDragging, int cx, int cy, int glassY, string outfit = "winter", int idleActivity = 0, bool isAgyLogo = true)
         {
             if (isDragging)
             {
@@ -983,17 +1004,41 @@ namespace AibaiIIUPet
 
             if (state == PetState.Thinking)
             {
-                // 思考形态：双眸微抬望向右上方的思考泡泡 + 一只琥珀小短手托着下巴沉思！
+                // 思考形态（参考 🤔）：挑眉不对称眉形 + 微抬眼眸 + 撇嘴思考 + 与本体不同色的竖拇指/伸食指托腮手势！
                 int lookShift = ((tick / 6) % 2 == 0) ? 1 : 0;
-                c.FillRect(cx - 5 + lookShift, cy - 3, 2, 3, ColEyeDark);
-                c.FillRect(cx + 4 + lookShift, cy - 3, 2, 3, ColEyeDark);
-                c.SetPx(cx - 4 + lookShift, cy - 3, ColWhite);
-                c.SetPx(cx + 5 + lookShift, cy - 3, ColWhite);
-                // 思考小嘴 (微嘟小圆点)
-                c.FillRect(cx, cy + 2, 2, 1, ColEyeDark);
-                // 右侧发光小手托腮
-                c.FillEllipse(cx + 3, cy + 5, 2, 2, ColDangoHi);
-                c.DrawRectBorder(cx + 2, cy + 4, 3, 3, ColBrass);
+                // 左眉挑高，右眉平压
+                c.FillRect(cx - 6, cy - 5, 3, 1, ColEyeDark);
+                c.FillRect(cx + 3, cy - 4, 3, 1, ColEyeDark);
+
+                // 白底大眼眶 + 深色瞳孔微微朝右上方看
+                c.FillRect(cx - 6, cy - 3, 3, 3, ColWhite);
+                c.FillRect(cx + 3, cy - 3, 3, 3, ColWhite);
+                c.FillRect(cx - 5 + lookShift, cy - 2, 2, 2, ColEyeDark);
+                c.FillRect(cx + 4 + lookShift, cy - 2, 2, 2, ColEyeDark);
+
+                // 小撇嘴 (⌒)
+                c.SetPx(cx - 1, cy + 2, ColEyeDark);
+                c.FillRect(cx, cy + 1, 2, 1, ColEyeDark);
+                c.SetPx(cx + 2, cy + 2, ColEyeDark);
+
+                // 与本体反差撞色的托腮多指小手（Antigravity 用琥珀金黄手，团子用冰蓝青白手）
+                uint handEdge = isAgyLogo ? ColAgyOutline : ColOutline;
+                uint handFill = isAgyLogo ? PixelCanvas.Rgba(251, 191, 36) : ColHoloCyan;
+                uint handHi   = isAgyLogo ? PixelCanvas.Rgba(254, 243, 199) : ColWhite;
+                int hb = (tick / 5) % 2;
+
+                // 深色外轮廓托底（让竖起的大拇指、伸出的食指与下方弯曲手掌指缝清晰可辨）
+                c.FillRect(cx - 7, cy + 1 + hb, 3, 7, handEdge);   // 拇指 + 掌背外廓
+                c.FillRect(cx - 5, cy + 3 + hb, 7, 3, handEdge);   // 伸向右侧下巴的食指外廓
+                c.FillRect(cx - 6, cy + 5 + hb, 5, 4, handEdge);   // 下方蜷起的中指/无名指外廓
+
+                // 填充亮色手指主体
+                c.FillRect(cx - 6, cy + 1 + hb, 2, 6, handFill);   // 竖起拇指
+                c.SetPx(cx - 6, cy + 1 + hb, handHi);              // 拇指尖高光
+                c.FillRect(cx - 4, cy + 3 + hb, 5, 2, handFill);   // 指向下巴右方的食指
+                c.SetPx(cx + 1, cy + 3 + hb, handHi);              // 食指尖高光
+                c.FillRect(cx - 5, cy + 6 + hb, 3, 2, handFill);   // 蜷曲手指与手掌
+                c.SetPx(cx - 3, cy + 5 + hb, handEdge);            // 指缝阴影线
                 return;
             }
 
@@ -1013,23 +1058,34 @@ namespace AibaiIIUPet
 
             if (state == PetState.Idle)
             {
-                // 5 套待机自娱自乐活动：0=品茗喝茶, 1=拧三阶魔方, 2=涮赛博小火锅, 3=戴耳机听歌晃脑, 4=搓复古掌机
+                // 5 套待机自娱自乐活动：0=喝咖啡(Antigravity)/品茗(团子), 1=拧魔方, 2=涮小火锅, 3=戴耳机听歌, 4=搓复古掌机
                 int act = Math.Abs(idleActivity) % 5;
                 if (act == 0)
                 {
                     int cupX = cx + 4;
                     int cupY = cy + 1;
                     c.FillRect(cupX, cupY, 5, 4, ColWhite);
-                    c.FillRect(cupX + 1, cupY + 1, 3, 1, ColBrass);
+                    c.DrawRectBorder(cupX, cupY, 5, 4, isAgyLogo ? ColPodWhiteEdge : ColTeaDark);
+                    if (isAgyLogo)
+                    {
+                        // 浓郁现磨黑咖啡 + 浅棕奶泡拉花点
+                        c.FillRect(cupX + 1, cupY + 1, 3, 1, PixelCanvas.Rgba(92, 51, 23));
+                        c.SetPx(cupX + 2, cupY + 1, PixelCanvas.Rgba(217, 155, 92));
+                    }
+                    else
+                    {
+                        c.FillRect(cupX + 1, cupY + 1, 3, 1, ColBrass);
+                    }
                     c.SetPx(cupX + 5, cupY + 1, ColWhite);
                     c.SetPx(cupX + 5, cupY + 2, ColWhite);
                     int steamY = cupY - 2 - (tick % 3);
-                    c.SetPx(cupX + 1 + (tick % 2), steamY, PixelCanvas.Rgba(255, 255, 255, 160));
-                    c.SetPx(cupX + 3, steamY - 1, PixelCanvas.Rgba(255, 255, 255, 120));
+                    uint steamCol = isAgyLogo ? PixelCanvas.Rgba(148, 163, 184, 175) : PixelCanvas.Rgba(255, 255, 255, 160);
+                    c.SetPx(cupX + 1 + (tick % 2), steamY, steamCol);
+                    c.SetPx(cupX + 3, steamY - 1, steamCol);
                 }
                 else if (act == 1)
                 {
-                    // 🧊 飞速拧三阶彩色像素魔方 (致敬 DeepSeek 桌宠玩魔方!)
+                    // 🧊 飞速拧三阶彩色像素魔方
                     int rx = cx - 3;
                     int ry = cy + 1 + (tick % 2);
                     c.DrawRectBorder(rx - 1, ry - 1, 7, 7, ColOutline);
@@ -1042,24 +1098,20 @@ namespace AibaiIIUPet
                             c.FillRect(rx + gx, ry + gy, 2, 2, cc);
                         }
                     }
-                    // 两只发光小手左右交替拧魔方
                     c.FillEllipse(rx - 2, ry + 2 + (tick % 2), 1, 1, ColDangoHi);
                     c.FillEllipse(rx + 6, ry + 3 - (tick % 2), 1, 1, ColDangoHi);
                 }
                 else if (act == 2)
                 {
-                    // 🍲 偷涮赛博红汤小火锅 (致敬 DeepSeek 桌宠吃火锅!)
+                    // 🍲 偷涮赛博红汤小火锅
                     int px = cx - 5;
                     int py = cy + 3;
-                    // 暖铜色火锅盆 + 沸腾红汤
                     c.FillRect(px, py + 1, 10, 4, ColBrass);
                     c.DrawRectBorder(px, py + 1, 10, 4, ColOutline);
                     c.FillRect(px + 1, py + 1, 8, 2, ColAlertRed);
-                    // 咕嘟冒泡与香气
                     c.SetPx(px + 2 + (tick % 5), py + 1, ColAmberBright);
                     c.SetPx(px + 3, py - 1 - (tick % 3), PixelCanvas.Rgba(255, 255, 255, 175));
                     c.SetPx(px + 6, py - 2 - ((tick + 1) % 3), PixelCanvas.Rgba(255, 255, 255, 145));
-                    // 像素小筷子夹起肉丸上下涮
                     int chopY = py - 2 + (tick % 2);
                     c.FillRect(cx + 3, chopY - 2, 4, 1, ColTeaDark);
                     c.FillEllipse(cx + 2, chopY, 1, 1, PixelCanvas.Rgba(251, 146, 60));
@@ -1095,15 +1147,17 @@ namespace AibaiIIUPet
             }
             else if (state == PetState.GeekLab)
             {
-                c.FillRect(cx - 7, cy - 9, 14, 3, ColAmberBright);
-                c.FillRect(cx - 5, cy - 11, 10, 2, ColAmberBright);
-                c.FillRect(cx - 8, cy - 7, 16, 1, ColBrass);
-                c.FillRect(cx - 1, cy - 10, 2, 2, ColWhite);
+                // 工程安全帽严格限位在玻璃舱内部（不穿模顶盖）
+                int hatBrim = Math.Max(glassY + 6, cy - 7);
+                c.FillRect(cx - 7, hatBrim - 2, 14, 2, ColAmberBright);
+                c.FillRect(cx - 5, hatBrim - 4, 10, 2, ColAmberBright);
+                c.FillRect(cx - 8, hatBrim, 16, 1, ColBrass);
+                c.FillRect(cx - 1, hatBrim - 3, 2, 2, ColWhite);
                 c.DrawRectBorder(cx - 7, cy - 3, 14, 4, ColHoloCyan);
             }
         }
 
-        private static void DrawExternalPropsAndEffects(PixelCanvas c, PetState state, int tick, int cx, int podTop, int glassY, int baseY, string outfit = "winter", int idleActivity = 0)
+        private static void DrawExternalPropsAndEffects(PixelCanvas c, PetState state, int tick, int cx, int podTop, int glassY, int baseY, string outfit = "winter", int idleActivity = 0, bool isAgyLogo = true)
         {
             string effOutfit = (outfit ?? "winter").ToLowerInvariant();
             if (effOutfit == "auto")
@@ -1116,7 +1170,7 @@ namespace AibaiIIUPet
                 // 舱外飘落晶莹的冬日像素小雪花 ❄️
                 int sy1 = glassY + ((tick * 2) % 24);
                 int sy2 = glassY + ((tick * 2 + 12) % 24);
-                uint snowCol = PixelCanvas.Rgba(224, 242, 254, 190);
+                uint snowCol = isAgyLogo ? PixelCanvas.Rgba(125, 211, 252, 225) : PixelCanvas.Rgba(224, 242, 254, 190);
                 c.SetPx(16 + (tick % 2), sy1, snowCol);
                 c.SetPx(63 - (tick % 2), sy2, snowCol);
             }
@@ -1145,32 +1199,25 @@ namespace AibaiIIUPet
                 c.FillEllipse(12, glassY + 18 - (tick % 5), 1, 1, ColAmberBright);
 
                 // 2. 休眠舱右上方飘出递进式高对比度像素思考云朵泡泡 (o -> O -> 💭)
-                // 带深色描边，哪怕放大到 2.2x 或在浅色/深色壁纸上都清晰醒目、绝不裁切！
                 c.FillEllipse(53, podTop + 10, 2, 2, ColOutline);
                 c.FillEllipse(53, podTop + 10, 1, 1, ColWhite);
 
                 c.FillEllipse(56, podTop + 6, 3, 3, ColOutline);
                 c.FillEllipse(56, podTop + 6, 2, 2, ColWhite);
 
-                // 云朵主体 (x: 56..75, y: podTop-5..podTop+5)，留足顶部与右侧安全边距
                 int bx = 56;
                 int by = Math.Max(4, podTop - 5);
                 uint cloudFill = PixelCanvas.Rgba(255, 255, 255, 248);
                 uint cloudRim  = PixelCanvas.Rgba(56, 189, 248, 245);
 
-                // 深色外轮廓防壁纸吞色
                 c.FillRect(bx + 1, by - 1, 17, 12, ColOutline);
                 c.FillRect(bx - 1, by + 1, 21, 8, ColOutline);
-
-                // 纯白云朵底色 + 全息青色内边框
                 c.FillRect(bx + 2, by, 15, 10, cloudFill);
                 c.FillRect(bx, by + 2, 19, 6, cloudFill);
                 c.DrawRectBorder(bx + 1, by, 17, 10, cloudRim);
 
-                // 云朵内部：交替闪烁的醒目思考问号 ? 与灵感小灯泡 💡
                 if ((tick / 5) % 2 == 0)
                 {
-                    // 加粗高对比像素问号 ?
                     int qx = bx + 7;
                     int qy = by + 2;
                     c.FillRect(qx, qy, 5, 1, ColOutline);
@@ -1181,7 +1228,6 @@ namespace AibaiIIUPet
                 }
                 else
                 {
-                    // 发光小灯泡 💡
                     int lx = bx + 9;
                     int ly = by + 4;
                     c.FillEllipse(lx, ly - 1, 3, 3, ColOutline);
@@ -1224,41 +1270,87 @@ namespace AibaiIIUPet
             }
             if (state == PetState.GeekLab)
             {
-                int oscX = 3;
-                int oscY = glassY + 3;
-                c.FillRect(oscX, oscY, 18, 18, PixelCanvas.Rgba(20, 35, 28, 230));
-                c.DrawRectBorder(oscX, oscY, 18, 18, ColTeaLight);
-                c.FillRect(oscX + 2, oscY + 9, 14, 1, PixelCanvas.Rgba(16, 185, 129, 70));
-                for (int wx = 0; wx < 14; wx++)
-                {
-                    double phase = (wx + tick * 1.4) * 0.55;
-                    int wy = oscY + 9 + (int)Math.Round(Math.Sin(phase) * 5.0);
-                    c.SetPx(oscX + 2 + wx, wy, ColEmerald);
-                    c.SetPx(oscX + 2 + wx, wy - 1, PixelCanvas.Rgba(110, 231, 183, 140));
-                }
+                // 左侧：彩色像素积木城堡 (蓝/红/黄/绿乐高积木 + 城门拱洞 + 悬浮下落顶块)
+                int castleX = 2;
+                int floorY = glassY + 25; // y = 48
+                c.FillRect(castleX, floorY, 19, 2, ColAgyOutline);
+                c.FillRect(castleX + 1, floorY, 17, 1, PixelCanvas.Rgba(148, 163, 184));
 
-                int lensX = 61;
-                int lensY = glassY + 3;
-                c.FillEllipse(lensX + 3, lensY + 9, 2, 7, ColHoloCyan);
-                c.FillEllipse(lensX + 10, lensY + 9, 2, 5, ColHoloCyan);
-                int focusX = lensX + 16;
-                int focusY = lensY + 9;
-                c.FillRect(lensX - 3, lensY + 5, 6, 1, ColAmberBright);
-                c.FillRect(lensX - 3, lensY + 9, 6, 1, ColAmberBright);
-                c.FillRect(lensX - 3, lensY + 13, 6, 1, ColAmberBright);
-                for (int dx = 0; dx < 7; dx++)
+                // 左城楼积木（蓝底 + 红尖顶）
+                c.FillRect(castleX + 1, floorY - 11, 6, 11, ColAgyBlue);
+                c.DrawRectBorder(castleX + 1, floorY - 11, 6, 11, ColAgyOutline);
+                c.FillRect(castleX + 3, floorY - 8, 2, 3, ColAmberBright); // 小窗
+                c.FillRect(castleX + 1, floorY - 15, 6, 4, ColAgyRed);
+                c.DrawRectBorder(castleX + 1, floorY - 15, 6, 4, ColAgyOutline);
+                c.FillRect(castleX + 3, floorY - 17, 2, 2, ColAgyYellow);
+
+                // 右城楼积木（绿底 + 黄垛口）
+                c.FillRect(castleX + 12, floorY - 11, 6, 11, ColAgyGreen);
+                c.DrawRectBorder(castleX + 12, floorY - 11, 6, 11, ColAgyOutline);
+                c.FillRect(castleX + 14, floorY - 8, 2, 3, ColWhite);
+                c.FillRect(castleX + 12, floorY - 14, 6, 3, ColAgyYellow);
+                c.DrawRectBorder(castleX + 12, floorY - 14, 6, 3, ColAgyOutline);
+
+                // 中央连廊主堡与拱形城堡大门
+                c.FillRect(castleX + 6, floorY - 8, 7, 8, ColAgyYellow);
+                c.DrawRectBorder(castleX + 6, floorY - 8, 7, 8, ColAgyOutline);
+                c.FillRect(castleX + 8, floorY - 4, 3, 4, ColAgyOutline);
+                c.SetPx(castleX + 9, floorY - 5, ColAgyOutline);
+
+                // 顶部悬浮下落组装的小红方块积木 + 零重力闪烁光点
+                int dropStep = tick % 4; // 0..3 缓缓降落拼接
+                int blkY = floorY - 15 + dropStep;
+                c.FillRect(castleX + 7, blkY - 4, 5, 4, ColAgyRed);
+                c.DrawRectBorder(castleX + 7, blkY - 4, 5, 4, ColAgyOutline);
+                c.SetPx(castleX + 8, blkY - 3, ColAmberBright);
+                c.SetPx(castleX + 9, blkY - 6, ColHoloCyan);
+
+                // 右侧：经典教室墨绿黑板 + 白色/黄色粉笔数学公式与曲线分析
+                int bbX = 58;
+                int bbY = glassY + 1; // y = 24
+                int bbW = 20;
+                int bbH = 21;
+                c.FillRect(bbX, bbY, bbW, bbH, PixelCanvas.Rgba(18, 62, 46, 245));
+                c.DrawRectBorder(bbX, bbY, bbW, bbH, ColTeaMid);
+                c.DrawRectBorder(bbX - 1, bbY - 1, bbW + 2, bbH + 2, ColOutline);
+                // 底部粉笔槽 + 白/黄短粉笔
+                c.FillRect(bbX + 1, bbY + bbH - 1, bbW - 2, 2, ColTeaDark);
+                c.FillRect(bbX + 3, bbY + bbH - 2, 3, 1, ColWhite);
+                c.FillRect(bbX + 8, bbY + bbH - 2, 2, 1, ColAmberBright);
+
+                uint chalkW = ColWhite;
+                uint chalkY = ColAmberBright;
+                uint chalkC = ColHoloCyan;
+
+                // 第一行粉笔公式: "E =" 和 "Σx"
+                c.FillRect(bbX + 3, bbY + 3, 3, 5, chalkY);
+                c.SetPx(bbX + 4, bbY + 4, PixelCanvas.Rgba(18, 62, 46));
+                c.SetPx(bbX + 5, bbY + 4, PixelCanvas.Rgba(18, 62, 46));
+                c.SetPx(bbX + 4, bbY + 6, PixelCanvas.Rgba(18, 62, 46));
+                c.SetPx(bbX + 5, bbY + 6, PixelCanvas.Rgba(18, 62, 46));
+                c.FillRect(bbX + 7, bbY + 4, 2, 1, chalkW);
+                c.FillRect(bbX + 7, bbY + 6, 2, 1, chalkW);
+
+                // Σ / mc² 动态书写进度
+                int progress = tick % 6;
+                if (progress >= 0) { c.FillRect(bbX + 11, bbY + 3, 4, 1, chalkW); c.SetPx(bbX + 12, bbY + 4, chalkW); }
+                if (progress >= 1) { c.SetPx(bbX + 13, bbY + 5, chalkW); c.SetPx(bbX + 12, bbY + 6, chalkW); }
+                if (progress >= 2) { c.FillRect(bbX + 11, bbY + 7, 4, 1, chalkW); }
+
+                // 中央分隔公式横线
+                c.FillRect(bbX + 3, bbY + 10, 14, 1, chalkC);
+
+                // 下半区坐标轴 + 渐变增长曲线推演图
+                c.FillRect(bbX + 3, bbY + 12, 1, 6, chalkW);
+                c.FillRect(bbX + 3, bbY + 17, 13, 1, chalkW);
+                for (int px = 0; px < 9; px++)
                 {
-                    c.SetPx(lensX + 3 + dx, lensY + 5 + dx / 2, ColHoloCyan);
-                    c.SetPx(lensX + 3 + dx, lensY + 9, ColAmberBright);
-                    c.SetPx(lensX + 3 + dx, lensY + 13 - dx / 2, ColHoloCyan);
+                    if (px > (tick % 9) + 1) break;
+                    int cyPlot = bbY + 16 - (px * px) / 14;
+                    c.SetPx(bbX + 5 + px, cyPlot, chalkY);
                 }
-                for (int dx = 0; dx < 6; dx++)
-                {
-                    c.SetPx(lensX + 10 + dx, lensY + 7 + dx / 3, ColHoloCyan);
-                    c.SetPx(lensX + 10 + dx, lensY + 9, ColWhite);
-                    c.SetPx(lensX + 10 + dx, lensY + 11 - dx / 3, ColHoloCyan);
-                }
-                c.FillEllipse(focusX, focusY, 2, 2, (tick % 2 == 0) ? ColWhite : ColAmberBright);
+                int penX = bbX + 5 + Math.Min(8, (tick % 9) + 1);
+                c.SetPx(penX, bbY + 13, ColWhite);
                 return;
             }
             if (state == PetState.Ready)
@@ -1441,7 +1533,10 @@ namespace AibaiIIUPet
         {
             _isRebuilding = true;
             string L = _uiLang;
-            Title = I18n.T(L, "Antigravity 桌宠 · 复古暖茶控制台", "Antigravity Desktop Pet · Control Panel");
+            bool isAgyTheme = !string.Equals(selectedSkinId ?? "antigravity", "classic_dango", StringComparison.OrdinalIgnoreCase);
+            Title = I18n.T(L,
+                isAgyTheme ? "Antigravity 桌宠 · 白色休眠舱控制台" : "AibaiIIU · 暖茶休眠舱控制台",
+                isAgyTheme ? "Antigravity Desktop Pet · White Pod Panel" : "AibaiIIU · Tea Pod Control Panel");
 
             var root = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(18) };
             var stack = new StackPanel();
@@ -1459,19 +1554,25 @@ namespace AibaiIIUPet
             headerStack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    "🚀 Antigravity 桌面宠物 v1.0 · 暖茶休眠舱控制台",
-                    "🚀 Antigravity Desktop Pet v1.0 · Control Panel"),
+                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0 · 白色悬浮舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
+                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0 · White Stasis Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(253, 224, 71))
             });
             headerStack.Children.Add(new TextBlock
             {
-                Text = I18n.T(L,
-                    string.Format("当前茶力值: {0}/{1} 点 ({2:0.0}杯)  |  累计投喂: {3} 杯  |  完成任务: {4} 次",
-                        _cfg.TeaPower, PetConfig.MAX_TEA_POWER, _cfg.TeaPower / 10.0, _cfg.TeaFedCount, _cfg.CompletedTasksCount),
-                    string.Format("Tea Energy: {0}/{1} pts ({2:0.0} cups)  |  Total Fed: {3} cups  |  Tasks Done: {4}",
-                        _cfg.TeaPower, PetConfig.MAX_TEA_POWER, _cfg.TeaPower / 10.0, _cfg.TeaFedCount, _cfg.CompletedTasksCount)),
+                Text = isAgyTheme
+                    ? I18n.T(L,
+                        string.Format("当前额度值: {0}/{1} 点 ({2:0.0}杯咖啡)  |  累计投喂: {3} 杯咖啡  |  完成任务: {4} 次",
+                            _cfg.TeaPower, PetConfig.MAX_TEA_POWER, _cfg.TeaPower / 10.0, _cfg.TeaFedCount, _cfg.CompletedTasksCount),
+                        string.Format("Quota Energy: {0}/{1} pts ({2:0.0} coffees)  |  Total Fed: {3} cups  |  Tasks Done: {4}",
+                            _cfg.TeaPower, PetConfig.MAX_TEA_POWER, _cfg.TeaPower / 10.0, _cfg.TeaFedCount, _cfg.CompletedTasksCount))
+                    : I18n.T(L,
+                        string.Format("当前茶力值: {0}/{1} 点 ({2:0.0}杯热茶)  |  累计投喂: {3} 杯热茶  |  完成任务: {4} 次",
+                            _cfg.TeaPower, PetConfig.MAX_TEA_POWER, _cfg.TeaPower / 10.0, _cfg.TeaFedCount, _cfg.CompletedTasksCount),
+                        string.Format("Tea Energy: {0}/{1} pts ({2:0.0} teas)  |  Total Fed: {3} cups  |  Tasks Done: {4}",
+                            _cfg.TeaPower, PetConfig.MAX_TEA_POWER, _cfg.TeaPower / 10.0, _cfg.TeaFedCount, _cfg.CompletedTasksCount)),
                 FontSize = 11.5,
                 Margin = new Thickness(0, 4, 0, 0),
                 Foreground = new SolidColorBrush(_cfg.TeaPower > 0
@@ -1510,7 +1611,7 @@ namespace AibaiIIUPet
             };
             stack.Children.Add(_langBox);
 
-            // 1.2 角色形象与本地上传（v1.0 内置 Antigravity Logo & 经典团子 & 本地 PNG 上传；v1.1 预告社区在线分享下载）
+            // 1. 角色形象与本地上传（Antigravity 为白色科技舱+咖啡额度；团子为暖茶棕舱+热茶茶力）
             stack.Children.Add(MakeLabel(I18n.T(L, "1. 角色形象选择 & 本地自定义形象上传", "1. Character Skin & Local Custom Upload")));
             var skinRow = new DockPanel { Margin = new Thickness(0, 4, 0, 4) };
             var specBtn = MakeActionBtn(I18n.T(L, "📖 规格", "📖 Spec"), (s, e) => ShowSkinSpecDialog());
@@ -1530,6 +1631,16 @@ namespace AibaiIIUPet
 
             _skinBox = new ComboBox { Padding = new Thickness(5) };
             PopulateSkinComboBox(_skinBox, L, selectedSkinId);
+            _skinBox.SelectionChanged += (s, e) =>
+            {
+                if (_isRebuilding) return;
+                var skSel = _skinBox.SelectedItem as ComboBoxItem;
+                string newSkin = skSel != null ? Convert.ToString(skSel.Tag) : "antigravity";
+                if (!string.Equals(newSkin, selectedSkinId, StringComparison.OrdinalIgnoreCase))
+                {
+                    BuildSettingsUi(newSkin);
+                }
+            };
 
             skinRow.Children.Add(specBtn);
             skinRow.Children.Add(dirBtn);
@@ -1540,8 +1651,8 @@ namespace AibaiIIUPet
             stack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    "💡 支持透明背景 .png（单图 <=5MB，32~2048px；后缀 *_sheet.png 自动按 4列×7行 精灵表切换姿态）。🌐 网络社区形象库与在线下载将于 v1.1.0 上线！",
-                    "💡 Supports transparent .png (max 5 MB, 32~2048 px; name *_sheet.png for 4x7 multi-state spritesheet). 🌐 Online Community Skin Hub coming in v1.1.0!"),
+                    "💡 Antigravity 默认使用纯白悬浮舱（喝咖啡攒额度值）；经典团子使用暖茶棕舱（喝热茶攒茶力值）。本地传图支持透明 .png（<=5MB，*_sheet.png 支持 4×7 多状态）！🌐 在线形象商店将于 v1.1.0 上线。",
+                    "💡 Antigravity uses the pure-white pod (Coffee + Quota Energy); Classic Dango uses warm-tea pod (Tea Energy). Supports transparent .png (<=5MB, *_sheet.png 4x7). 🌐 Online Skin Hub in v1.1.0!"),
                 FontSize = 10.8,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 10),
@@ -1551,11 +1662,13 @@ namespace AibaiIIUPet
             // 1.1 动作姿态
             stack.Children.Add(MakeLabel(I18n.T(L, "1.1 休眠舱动作模式", "1.1 Pod Pose Mode")));
             _modeLockBox = new ComboBox { Margin = new Thickness(0, 4, 0, 10), Padding = new Thickness(5) };
-            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "⚡ 自动随状态实时联动 (推荐 · 茶力耗尽自动罢工)", "⚡ Auto-sync with AI & Tea Energy (Recommended)"), Tag = "auto" });
-            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🍵 佛系泡茶待机 (Idle)", "🍵 Chill Tea Idle (Idle)"), Tag = "idle" });
-            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🤔 托腮冒泡泡思考形态 (Thinking)", "🤔 Deep Thinking Bubbles (Thinking)"), Tag = "thinking" });
+            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L,
+                isAgyTheme ? "⚡ 自动随状态实时联动 (推荐 · 额度耗尽自动罢工)" : "⚡ 自动随状态实时联动 (推荐 · 茶力耗尽自动罢工)",
+                isAgyTheme ? "⚡ Auto-sync with AI & Quota Energy (Recommended)" : "⚡ Auto-sync with AI & Tea Energy (Recommended)"), Tag = "auto" });
+            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, isAgyTheme ? "☕ 喝咖啡摸鱼待机 (Idle)" : "🍵 佛系泡茶待机 (Idle)", "☕ Chill Coffee / Tea Idle (Idle)"), Tag = "idle" });
+            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🤔 托腮多指思考形态 (Thinking)", "🤔 Chin-Stroking Thinking Pose (Thinking)"), Tag = "thinking" });
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "👓 全息屏狂敲代码 (Coding)", "👓 Holo-Screens Coding (Coding)"), Tag = "coding" });
-            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🔬 戴工程帽调光路 & 示波器 (GeekLab)", "🔬 Geek Lab Oscilloscope & Optics (GeekLab)"), Tag = "geek" });
+            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🧱 戴工程帽搭积木城堡 & 黑板公式分析 (GeekLab)", "🧱 Building Castle Blocks & Chalkboard Formula (GeekLab)"), Tag = "geek" });
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🏆 撒星星举奖杯庆祝 (Ready)", "🏆 Victory Trophy & Stars (Ready)"), Tag = "ready" });
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "👻 冒黑烟灵魂出窍掀键盘 (Blocked)", "👻 Smoke & Table Flip Strike (Blocked)"), Tag = "blocked" });
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "💤 趴舱呼呼打盹 (Nap)", "💤 Cozy Pod Nap (Nap)"), Tag = "nap" });
@@ -2139,6 +2252,17 @@ namespace AibaiIIUPet
             return I18n.T(_config != null ? _config.Language : "zh", zh, en);
         }
 
+        private bool IsAgyTheme()
+        {
+            return _config == null || !string.Equals(_config.ActiveSkin, "classic_dango", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private string ResNameZh() { return IsAgyTheme() ? "额度值" : "茶力值"; }
+        private string ResUnitZh() { return IsAgyTheme() ? "额度" : "茶力"; }
+        private string DrinkZh()   { return IsAgyTheme() ? "热咖啡" : "热茶"; }
+        private string ResNameEn() { return IsAgyTheme() ? "Quota" : "Tea"; }
+        private string DrinkEn()   { return IsAgyTheme() ? "coffee" : "warm tea"; }
+
         private void BuildUi()
         {
             // 注意：Background 必须保持 null（纯零透明 Alpha=0），绝不能用 FromArgb(2,0,0,0) 铺满底层，否则 DWM 会拦截休眠舱外空白处的鼠标点击！
@@ -2336,8 +2460,12 @@ namespace AibaiIIUPet
             _chatBtn.Content = T("💬聊", "💬Chat");
             _chatBtn.ToolTip = T("连续上下文对话（支持 /compact、/explore、/memory、/clear）", "Chat with memory (supports /compact, /explore, /memory, /clear)");
             _exploreBtn.Content = T("🧭探索", "🧭Explore");
-            _exploreBtn.ToolTip = T("自主翻阅桌面与项目目录，整理《资料圈手账》(-12茶力)", "Autonomously browse Desktop & projects into notebook (-12 tea)");
-            _teaBtn.ToolTip = T("投喂 1 杯热茶 (+10 茶力值，归零将掀桌罢工！)", "Feed 1 cup of warm tea (+10 Tea Energy; hits 0 -> strike!)");
+            _exploreBtn.ToolTip = T(
+                "自主翻阅桌面与项目目录，整理《资料圈手账》(-12" + ResUnitZh() + ")",
+                "Autonomously browse Desktop & projects into notebook (-12 " + ResNameEn() + ")");
+            _teaBtn.ToolTip = T(
+                "投喂 1 杯" + DrinkZh() + " (+10 " + ResNameZh() + "，归零将掀桌罢工！)",
+                "Feed 1 cup of " + DrinkEn() + " (+10 " + ResNameEn() + "; hits 0 -> strike!)");
             _poseBtn.Content = T("🔬姿", "🔬Pose");
             _poseBtn.ToolTip = T("切换休眠舱动作姿态", "Cycle pod pose");
             _pomoBtn.Content = _pomodoroActive
@@ -2411,8 +2539,8 @@ namespace AibaiIIUPet
 
             ShowBubble(
                 T("🚀 Antigravity 桌宠已上线", "🚀 Antigravity Desktop Pet Ready"),
-                T("已启用 Antigravity 形象与点击穿透！点「🧭探索」整理资料圈，右键或 ⚙️ 打开设置可传自定义形象与切换双语~",
-                  "Antigravity Logo & transparent click-through enabled! Hover pod for Explore / Chat / Tea Energy, or open ⚙️ for custom skins."),
+                T("已启用" + (IsAgyTheme() ? "纯白科技悬浮舱 & 咖啡额度" : "暖茶休眠舱") + "！点「🧭探索」整理资料圈，右键或 ⚙️ 可传自定义形象与切换双语~",
+                  (IsAgyTheme() ? "White Stasis Pod & Coffee Quota active!" : "Warm Tea Pod active!") + " Hover for Explore / Chat, or open ⚙️ for skins & EN/ZH."),
                 9);
         }
 
@@ -2614,8 +2742,8 @@ namespace AibaiIIUPet
                     _liveAgentState = PetState.Ready;
                     ShowBubble(
                         T("🍅 番茄钟到点啦！", "🍅 Pomodoro Complete!"),
-                        T("已经连续专注 " + _config.PomodoroMinutes + " 分钟啦，快喝口暖茶活动一下眼睛吧~ ☕",
-                          "You focused for " + _config.PomodoroMinutes + " mins straight! Grab warm tea and rest your eyes~ ☕"),
+                        T("已经连续专注 " + _config.PomodoroMinutes + " 分钟啦，快喝杯" + DrinkZh() + "活动一下眼睛吧~ ☕",
+                          "You focused for " + _config.PomodoroMinutes + " mins straight! Grab " + DrinkEn() + " and rest your eyes~ ☕"),
                         18);
                 }
                 else
@@ -2756,9 +2884,9 @@ namespace AibaiIIUPet
                 if (_config.TeaPower <= 0)
                 {
                     ShowBubble(
-                        T("👻 茶力归零 · 掀桌罢工中 (┻━┻)", "👻 0 Tea Energy · On Strike! (┻━┻)"),
-                        T("一口热茶都没剩了（茶力 0/" + PetConfig.MAX_TEA_POWER + "）！戳我也没用，快点下方「☕0」喂热茶续命才能复工！",
-                          "Out of tea (0/" + PetConfig.MAX_TEA_POWER + ")! Click '☕0(Strike)' below to feed warm tea before I work again!"),
+                        T("👻 " + ResNameZh() + "归零 · 掀桌罢工中 (┻━┻)", "👻 0 " + ResNameEn() + " · On Strike! (┻━┻)"),
+                        T("一口" + DrinkZh() + "都没剩了（" + ResNameZh() + " 0/" + PetConfig.MAX_TEA_POWER + "）！戳我也没用，快点下方「☕0」喂" + DrinkZh() + "续命才能复工！",
+                          "Out of " + DrinkEn() + " (0/" + PetConfig.MAX_TEA_POWER + ")! Click '☕0(Strike)' below to feed " + DrinkEn() + " before I work again!"),
                         35);
                     return;
                 }
@@ -2766,8 +2894,8 @@ namespace AibaiIIUPet
                 var rng = new Random();
                 string[] quotes = I18n.IsEn(_config.Language) ? CozyIdleQuotesEn : CozyIdleQuotesZh;
                 ShowBubble(
-                    T(string.Format("🍵 {0} [茶力 {1}/{2}]", _config.PetName, _config.TeaPower, PetConfig.MAX_TEA_POWER),
-                      string.Format("🍵 {0} [Tea {1}/{2}]", _config.PetName, _config.TeaPower, PetConfig.MAX_TEA_POWER)),
+                    T(string.Format("☕ {0} [{1} {2}/{3}]", _config.PetName, ResUnitZh(), _config.TeaPower, PetConfig.MAX_TEA_POWER),
+                      string.Format("☕ {0} [{1} {2}/{3}]", _config.PetName, ResNameEn(), _config.TeaPower, PetConfig.MAX_TEA_POWER)),
                     quotes[rng.Next(quotes.Length)], 16);
             }
             else
@@ -2777,7 +2905,7 @@ namespace AibaiIIUPet
                 SaveConfig();
                 if (moved > 140)
                     ShowBubble(T("🌀 陀螺仪回正中", "🌀 Gyro Re-centering"),
-                               T("诶诶诶慢点拎！休眠舱里的 42°C 暖茶差点洒出来~", "Whoa easy there! Almost spilled my 42°C warm tea~"), 5);
+                               T("诶诶诶慢点拎！休眠舱里的" + DrinkZh() + "差点洒出来~", "Whoa easy there! Almost spilled my " + DrinkEn() + "~"), 5);
             }
         }
 
@@ -2794,7 +2922,7 @@ namespace AibaiIIUPet
             if (_teaBtn == null) return;
             if (_config.TeaPower <= 0)
             {
-                _teaBtn.Content = T("☕0(罢工)", "☕0(Strike)");
+                _teaBtn.Content = T(IsAgyTheme() ? "☕0(缺额)" : "☕0(罢工)", "☕0(Strike)");
                 _teaBtn.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(252, 165, 165));
             }
             else
@@ -2816,9 +2944,9 @@ namespace AibaiIIUPet
                 UpdateTeaButtonVisual();
                 RedrawPixelSprite(0.0);
                 ShowBubble(
-                    T("👻 茶力耗尽 · 罢工抗议 (┻━┻)", "👻 Tea Exhausted · On Strike! (┻━┻)"),
-                    T(string.Format("茶缸彻底空啦（剩余茶力: 0/{0} 点）！拒绝执行「{1}」，快点下方「☕0(罢工)」投喂热茶才复工！", PetConfig.MAX_TEA_POWER, taskZh),
-                      string.Format("Zero tea left (0/{0} pts)! Refusing '{1}' until you feed warm tea via '☕0(Strike)'!", PetConfig.MAX_TEA_POWER, taskEn)),
+                    T("👻 " + ResNameZh() + "耗尽 · 罢工抗议 (┻━┻)", "👻 " + ResNameEn() + " Exhausted · On Strike! (┻━┻)"),
+                    T(string.Format("杯子彻底空啦（剩余{0}: 0/{1} 点）！拒绝执行「{2}」，快点下方喂" + DrinkZh() + "才复工！", ResNameZh(), PetConfig.MAX_TEA_POWER, taskZh),
+                      string.Format("Zero {0} left (0/{1} pts)! Refusing '{2}' until you feed {3} via '☕0(Strike)'!", ResNameEn(), PetConfig.MAX_TEA_POWER, taskEn, DrinkEn())),
                     55);
                 return false;
             }
@@ -2842,23 +2970,25 @@ namespace AibaiIIUPet
             _liveAgentState = PetState.Ready;
             RedrawPixelSprite(0.0);
             string msg = wasOnStrike
-                ? T(string.Format("吨吨吨~ 救命热茶到账！灵魂归位复工啦！茶力: {0}/{1} 点（第 {2} 杯）✨", _config.TeaPower, PetConfig.MAX_TEA_POWER, _config.TeaFedCount),
-                    string.Format("Gulp gulp~ Life-saving tea arrived! Back to work! Tea Energy: {0}/{1} pts (Cup #{2}) ✨", _config.TeaPower, PetConfig.MAX_TEA_POWER, _config.TeaFedCount))
-                : T(string.Format("吨吨吨~ 喝下第 {0} 杯暖茶（+{1} 茶力）！当前茶力: {2}/{3} 点（约 {4:0.0} 杯）☕", _config.TeaFedCount, PetConfig.TEA_PER_CUP, _config.TeaPower, PetConfig.MAX_TEA_POWER, _config.TeaPower / 10.0),
-                    string.Format("Sipped cup #{0} (+{1} Tea Energy)! Remaining: {2}/{3} pts ({4:0.0} cups) ☕", _config.TeaFedCount, PetConfig.TEA_PER_CUP, _config.TeaPower, PetConfig.MAX_TEA_POWER, _config.TeaPower / 10.0));
-            ShowBubble(T("☕ 投喂暖茶 (+10 茶力值)", "☕ Fed Warm Tea (+10 Tea Energy)"), msg, 18);
+                ? T(string.Format("吨吨吨~ 救命{0}到账！灵魂归位复工啦！{1}: {2}/{3} 点（第 {4} 杯）✨", DrinkZh(), ResNameZh(), _config.TeaPower, PetConfig.MAX_TEA_POWER, _config.TeaFedCount),
+                    string.Format("Gulp gulp~ Life-saving {0} arrived! Back to work! {1}: {2}/{3} pts (Cup #{4}) ✨", DrinkEn(), ResNameEn(), _config.TeaPower, PetConfig.MAX_TEA_POWER, _config.TeaFedCount))
+                : T(string.Format("吨吨吨~ 喝下第 {0} 杯{1}（+{2} {3}）！当前{3}: {4}/{5} 点（约 {6:0.0} 杯）☕", _config.TeaFedCount, DrinkZh(), PetConfig.TEA_PER_CUP, ResNameZh(), _config.TeaPower, PetConfig.MAX_TEA_POWER, _config.TeaPower / 10.0),
+                    string.Format("Sipped cup #{0} of {1} (+{2} {3})! Remaining: {4}/{5} pts ({6:0.0} cups) ☕", _config.TeaFedCount, DrinkEn(), PetConfig.TEA_PER_CUP, ResNameEn(), _config.TeaPower, PetConfig.MAX_TEA_POWER, _config.TeaPower / 10.0));
+            ShowBubble(
+                T("☕ 喂一杯" + DrinkZh() + " (+10 " + ResNameZh() + ")", "☕ Fed " + (IsAgyTheme() ? "Coffee" : "Warm Tea") + " (+10 " + ResNameEn() + ")"),
+                msg, 18);
         }
 
         private void CyclePoseMode()
         {
             string[] modes = new[] { "auto", "thinking", "coding", "geek", "ready", "blocked", "nap", "idle" };
             string[] namesZh = new[] {
-                "⚡ 自动随状态实时联动", "🤔 托腮冒泡泡思考形态", "👓 环绕全息屏狂敲代码", "🔬 戴工程帽调光路 & 示波器",
-                "🏆 撒星星举奖杯庆祝", "👻 冒黑烟灵魂出窍掀翻键盘", "💤 趴在休眠舱呼呼打盹", "🍵 佛系泡茶待机"
+                "⚡ 自动随状态实时联动", "🤔 托腮多指思考形态", "👓 环绕全息屏狂敲代码", "🧱 戴工程帽搭积木城堡 & 黑板公式分析",
+                "🏆 撒星星举奖杯庆祝", "👻 冒黑烟灵魂出窍掀翻键盘", "💤 趴在休眠舱呼呼打盹", IsAgyTheme() ? "☕ 现磨咖啡摸鱼待机" : "🍵 佛系泡茶待机"
             };
             string[] namesEn = new[] {
-                "⚡ Auto-Sync Live State", "🤔 Thinking Thought-Cloud", "👓 Holo-Screens Coding", "🔬 Geek Lab Oscilloscope & Optics",
-                "🏆 Victory Trophy & Stars", "👻 Smoke & Table Flip Strike", "💤 Cozy Nap Zzz", "🍵 Chill Tea Idle"
+                "⚡ Auto-Sync Live State", "🤔 Chin-Stroking Thinking Pose", "👓 Holo-Screens Coding", "🧱 Castle Blocks & Chalkboard Analysis",
+                "🏆 Victory Trophy & Stars", "👻 Smoke & Table Flip Strike", "💤 Cozy Nap Zzz", IsAgyTheme() ? "☕ Chill Coffee Idle" : "🍵 Chill Tea Idle"
             };
             int idx = Array.IndexOf(modes, (_config.ManualModeLock ?? "auto").ToLowerInvariant());
             int next = (idx + 1) % modes.Length;
@@ -2919,8 +3049,8 @@ namespace AibaiIIUPet
             _liveAgentState = PetState.Thinking;
             RedrawPixelSprite(0.0);
             ShowBubble(
-                T(string.Format("🤔 正在托腮思考 (-5茶力 | 剩{0})", _config.TeaPower),
-                  string.Format("🤔 Thinking (-5 Tea | Left {0})", _config.TeaPower)),
+                T(string.Format("🤔 正在托腮思考 (-5{0} | 剩{1})", ResUnitZh(), _config.TeaPower),
+                  string.Format("🤔 Thinking (-5 {0} | Left {1})", ResNameEn(), _config.TeaPower)),
                 T("正在动脑筋解答：「" + prompt + "」...", "Thinking about: \"" + prompt + "\"..."), 35);
             LaunchAgyAiBridgeAsync("chat", prompt, _lastExternalWindowTitle, _lastExternalProcessName, false, 5);
         }
@@ -2936,8 +3066,8 @@ namespace AibaiIIUPet
                 _liveAgentState = PetState.GeekLab;
                 RedrawPixelSprite(0.0);
                 ShowBubble(
-                    T(string.Format("🧭 正在自主探索资料圈 (-12茶力 | 剩{0})", _config.TeaPower),
-                      string.Format("🧭 Exploring Workspace (-12 Tea | Left {0})", _config.TeaPower)),
+                    T(string.Format("🧭 正在自主探索资料圈 (-12{0} | 剩{1})", ResUnitZh(), _config.TeaPower),
+                      string.Format("🧭 Exploring Workspace (-12 {0} | Left {1})", ResNameEn(), _config.TeaPower)),
                     T("正自己去翻阅感兴趣的文件，归纳更新《资料圈手账》...", "Browsing your workspace folders to update my Knowledge Notebook..."), 40);
             }
             else if (mode == "compact")
@@ -2947,8 +3077,8 @@ namespace AibaiIIUPet
                 _liveAgentState = PetState.Thinking;
                 RedrawPixelSprite(0.0);
                 ShowBubble(
-                    T(string.Format("🤔 正在托腮压缩记忆 (-4茶力 | 剩{0})", _config.TeaPower),
-                      string.Format("🤔 Compacting Memory (-4 Tea | Left {0})", _config.TeaPower)),
+                    T(string.Format("🤔 正在托腮压缩记忆 (-4{0} | 剩{1})", ResUnitZh(), _config.TeaPower),
+                      string.Format("🤔 Compacting Memory (-4 {0} | Left {1})", ResNameEn(), _config.TeaPower)),
                     T("正在将近期看屏吐槽与对话记录提炼压缩为核心长期记忆...", "Distilling recent chats and screen notes into compact memory..."), 35);
             }
             LaunchAgyAiBridgeAsync(mode, "", _lastExternalWindowTitle, _lastExternalProcessName, false, cost);
@@ -2968,8 +3098,8 @@ namespace AibaiIIUPet
                 _liveAgentState = PetState.GeekLab;
                 RedrawPixelSprite(0.0);
                 ShowBubble(
-                    T(string.Format("👀 窗口观察 [剩{0}茶力]", _config.TeaPower),
-                      string.Format("👀 Window Watch [Tea {0}]", _config.TeaPower)),
+                    T(string.Format("👀 窗口观察 [剩{0}{1}]", _config.TeaPower, ResUnitZh()),
+                      string.Format("👀 Window Watch [{0} {1}]", ResNameEn(), _config.TeaPower)),
                     T("瞅见你正在「" + winTitle + "」(" + procName + ") 里忙活呢~",
                       "Spotted you working in \"" + winTitle + "\" (" + procName + ")~"), GetAiBubbleStaySec());
                 return;
@@ -2978,8 +3108,8 @@ namespace AibaiIIUPet
             _liveAgentState = PetState.Thinking;
             RedrawPixelSprite(0.0);
             ShowBubble(
-                T(string.Format("🤔 正在看屏思考锐评 (-8茶力 | 剩{0})", _config.TeaPower),
-                  string.Format("🤔 Inspecting Screen (-8 Tea | Left {0})", _config.TeaPower)),
+                T(string.Format("🤔 正在看屏思考锐评 (-8{0} | 剩{1})", ResUnitZh(), _config.TeaPower),
+                  string.Format("🤔 Inspecting Screen (-8 {0} | Left {1})", ResNameEn(), _config.TeaPower)),
                 T("已在后台截屏（焦点：「" + (winTitle.Length > 18 ? winTitle.Substring(0, 18) + "..." : winTitle) + "」），正结合记忆思考...",
                   "Captured screen (focus: \"" + (winTitle.Length > 18 ? winTitle.Substring(0, 18) + "..." : winTitle) + "\"), thinking with memory..."), 35);
 
@@ -3040,6 +3170,7 @@ namespace AibaiIIUPet
                     {
                         mode = mode,
                         language = string.IsNullOrWhiteSpace(_config.Language) ? "zh" : _config.Language,
+                        activeSkin = string.IsNullOrWhiteSpace(_config.ActiveSkin) ? "antigravity" : _config.ActiveSkin,
                         prompt = prompt,
                         windowTitle = winTitle,
                         processName = procName,
@@ -3104,14 +3235,14 @@ namespace AibaiIIUPet
             _jellyScaleY = 0.88;
             RedrawPixelSprite(0.0);
             string[] actZh = new[] {
-                "🍵 捧着白瓷茶杯悠闲品茗",
+                IsAgyTheme() ? "☕ 端着现磨拉花咖啡悠闲摸鱼" : "🍵 捧着白瓷茶杯悠闲品茗",
                 "🧊 飞速翻转三阶彩色魔方",
                 "🍲 支起红汤铜锅偷涮小火锅",
                 "🎧 戴上复古耳机听歌晃脑 ♪",
                 "🎮 掏出复古掌机摸鱼通关"
             };
             string[] actEn = new[] {
-                "🍵 Sipping warm porcelain cup tea",
+                IsAgyTheme() ? "☕ Sipping freshly brewed coffee" : "🍵 Sipping warm porcelain cup tea",
                 "🧊 Speed-solving a Rubik's cube",
                 "🍲 Simmering a cyber hotpot",
                 "🎧 Vibing with retro headphones ♪",
@@ -3158,7 +3289,7 @@ namespace AibaiIIUPet
             AddMenuItem(menu, T("🗜️ 立即运行 /compact 压缩记忆", "🗜️ Run /compact Memory Compression"), (s, e) => TriggerMemoryAction("compact"));
             AddMenuItem(menu, T("🧠 查看当前会话记忆与手账统计", "🧠 View Memory & Notebook Status"), (s, e) => TriggerMemoryAction("memory_status"));
             AddMenuItem(menu, T("💬 打开连续上下文聊天框", "💬 Open Context Chat Box"), (s, e) => ToggleChatBox());
-            AddMenuItem(menu, T("☕ 投喂暖茶 (+10 茶力值)", "☕ Feed Warm Tea (+10 Tea Energy)"), (s, e) => FeedHotTea());
+            AddMenuItem(menu, T("☕ 喂一杯" + DrinkZh() + " (+10 " + ResNameZh() + ")", "☕ Feed " + (IsAgyTheme() ? "Coffee" : "Warm Tea") + " (+10 " + ResNameEn() + ")"), (s, e) => FeedHotTea());
             AddMenuItem(menu, T("🔬 切换动作姿态", "🔬 Cycle Pod Pose"), (s, e) => CyclePoseMode());
             AddMenuItem(menu, _pomodoroActive ? T("🍅 停止番茄钟", "🍅 Stop Pomodoro") : T("🍅 开启 25 分钟番茄钟", "🍅 Start 25m Pomodoro"), (s, e) => TogglePomodoro());
             menu.Items.Add(new Separator());
@@ -3367,6 +3498,8 @@ namespace AibaiIIUPet
                         notebookExists = File.Exists(nbPath),
                         scale = _config.Scale,
                         teaPower = _config.TeaPower,
+                        quotaPower = _config.TeaPower,
+                        themeMode = IsAgyTheme() ? "antigravity_white_coffee" : "classic_tea",
                         maxTeaPower = PetConfig.MAX_TEA_POWER,
                         onStrike = (_config.TeaPower <= 0),
                         teaFedCount = _config.TeaFedCount,
@@ -3392,9 +3525,9 @@ namespace AibaiIIUPet
                             UpdateTeaButtonVisual();
                             RedrawPixelSprite(0.0);
                             ShowBubble(
-                                T("👻 茶力归零罢工中 (┻━┻)", "👻 0 Tea · On Strike! (┻━┻)"),
-                                T("主人在写代码我也掀桌罢工！茶缸 0 点啦，快点下方「☕0(罢工)」喂热茶才肯陪跑~",
-                                  "Zero tea energy! Click '☕0(Strike)' below to feed warm tea before I work!"), 45);
+                                T("👻 " + ResNameZh() + "归零罢工中 (┻━┻)", "👻 0 " + ResNameEn() + " · On Strike! (┻━┻)"),
+                                T("主人在写代码我也掀桌罢工！" + ResNameZh() + " 0 点啦，快点下方喂" + DrinkZh() + "才肯陪跑~",
+                                  "Zero " + ResNameEn() + "! Click '☕0(Strike)' below to feed " + DrinkEn() + " before I work!"), 45);
                             return;
                         }
 
@@ -3417,12 +3550,12 @@ namespace AibaiIIUPet
                         {
                             _liveAgentState = (toolType == "command" || toolType == "geek") ? PetState.GeekLab : PetState.Coding;
                             if (!string.IsNullOrWhiteSpace(msg))
-                                ShowBubble(_liveAgentState == PetState.GeekLab ? T("🔬 正在调试", "🔬 Debugging") : T("👓 正在编码", "👓 Coding"), msg, 24);
+                                ShowBubble(_liveAgentState == PetState.GeekLab ? T("🧱 积木工程与黑板推演中", "🧱 Building & Analyzing") : T("👓 正在编码", "👓 Coding"), msg, 24);
                         }
                         else if (st == "geek")
                         {
                             _liveAgentState = PetState.GeekLab;
-                            if (!string.IsNullOrWhiteSpace(msg)) ShowBubble(T("🔬 光路与示波器调试", "🔬 Geek Lab"), msg, 24);
+                            if (!string.IsNullOrWhiteSpace(msg)) ShowBubble(T("🧱 搭积木城堡 & 黑板公式分析", "🧱 Castle Blocks & Chalkboard"), msg, 24);
                         }
                         else if (st == "ready")
                         {
@@ -3434,16 +3567,17 @@ namespace AibaiIIUPet
                             {
                                 _liveAgentState = PetState.Blocked;
                                 ShowBubble(
-                                    T("👻 干完这单茶力耗尽罢工啦!", "👻 Task Done · Out of Tea!"),
-                                    T("最后一滴热茶也烧干了（剩余 0 点）！快喂热茶续命 (┻━┻)", "Final drop of tea burned (0 left)! Feed warm tea to resume (┻━┻)"), 55);
+                                    T("👻 干完这单" + ResNameZh() + "耗尽罢工啦!", "👻 Task Done · Out of " + ResNameEn() + "!"),
+                                    T("最后一点" + DrinkZh() + "能量也烧干了（剩余 0 点）！快喂" + DrinkZh() + "续命 (┻━┻)",
+                                      "Final drop of " + DrinkEn() + " burned (0 left)! Feed " + DrinkEn() + " to resume (┻━┻)"), 55);
                             }
                             else
                             {
                                 _liveAgentState = PetState.Ready;
                                 ShowBubble(
-                                    T(string.Format("🏆 任务完成! [茶力剩 {0}]", _config.TeaPower),
-                                      string.Format("🏆 Done! [Tea {0}]", _config.TeaPower)),
-                                    string.IsNullOrWhiteSpace(msg) ? T("搞定收工！端起热茶撒星星庆祝 ✨", "All done! Celebrating with warm tea & stars ✨") : msg, 20);
+                                    T(string.Format("🏆 任务完成! [{0}剩 {1}]", ResUnitZh(), _config.TeaPower),
+                                      string.Format("🏆 Done! [{0} {1}]", ResNameEn(), _config.TeaPower)),
+                                    string.IsNullOrWhiteSpace(msg) ? T("搞定收工！端起" + DrinkZh() + "撒星星庆祝 ✨", "All done! Celebrating with " + DrinkEn() + " & stars ✨") : msg, 20);
                             }
                         }
                         else if (st == "blocked")

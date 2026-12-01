@@ -10,17 +10,18 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 
 ## ✨ Key Features (v1.0.0)
 
-1. **Official Antigravity Logo Skin & Built-In Pixel States**
-   - Default character inspired by the **Antigravity CLI / IDE 4-color levitating arch** alongside a switchable **Classic Amber Dango** skin.
+1. **Official Antigravity Logo Skin & Separate Theme Worlds**
+   - **`Antigravity` Default Skin (Pure-White Stasis Pod)**: Inspired by the **Antigravity CLI / IDE 4-color levitating arch** inside a sleek white pearl stasis capsule, powered by **☕ Coffee** & **Quota Energy**.
+   - **`Classic Amber Dango` Skin (Warm-Tea Brown Pod)**: Switchable anytime in Settings — retro brown pod powered by **🍵 Warm Tea** & **Tea Energy**.
    - **7 Reactive States**:
-     - `Idle` — Rotating mini-activities (sipping warm tea, solving a Rubik's cube, cyber hotpot, headphones music, retro handheld) + optional desktop roaming.
-     - `Thinking` — Hand-on-chin daydream pose with pulsing `?` / 💡 thought cloud bubbles.
-     - `Coding` — Holo-glasses + dual floating cyan code terminals & keyboard.
-     - `GeekLab` — Engineering hard hat + live oscilloscope + optical lens bench.
+     - `Idle` — Rotating mini-activities (sipping coffee/tea, solving a Rubik's cube, cyber hotpot, headphones music, retro handheld) + optional desktop roaming.
+     - `Thinking` — Ponder brows + expressive eyes + contrasting multi-finger chin-stroking hand (`🤔` style) with `?` / 💡 thought cloud bubbles.
+     - `Coding` — Holo-glasses + dual floating cyan code terminals & keyboard (triggers on `read_file` / `edit_file`).
+     - `GeekLab` — Hard hat + **colorful building-block castle** + **green chalkboard chalk formula analysis** (triggers on commands, file creation `write_file`, planning, subagents, workflows, MCP tools, search, and workspace explore).
      - `Ready` — Trophy & celebration stars on task completion.
-     - `Blocked` — Smoke, mini-ghost, and flipped keyboard (also triggered automatically when Tea Energy hits `0`!).
+     - `Blocked` — Smoke, mini-ghost, and flipped keyboard (also triggered automatically when Quota/Tea Energy hits `0`!).
      - `Nap` — Cozy sleep (`Zzz`) after 6 minutes of idle.
-   - **Seasonal Outfits**: Knit winter beanie + scarf + snowfall (`winter`), cool shades (`summer`), calendar auto (`auto`), or clean (`none`).
+   - **Seasonal Outfits**: Knit winter beanie + scarf + snowfall (`winter`, neatly bounded inside glass), cool shades (`summer`), calendar auto (`auto`), or clean (`none`).
 
 2. **True Transparent Click-Through & Proportional Bubble Layout**
    - True zero-alpha DWM click-through outside the pet silhouette — transparent margins never block mouse clicks to underlying windows.
@@ -36,8 +37,8 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
    - Click **🧭 Explore** so the pet autonomously browses your configured folders (`Desktop` + workspace roots) and maintains `knowledge-notebook.md`.
    - Use `/compact` (manually or automatically every `N` turns), `/explore`, `/memory`, `/clear` in the inline chat box.
 
-5. **Tea Energy Mechanics & Bilingual UI (`EN / 中文`)**
-   - Max `200` Tea Energy (`+10` per warm tea cup). Spent by interactions (`Chat -5`, `Screen Roast -8`, `Explore -12`, `/compact -4`, `Co-work Ready -3`). Hits `0` -> enters `Blocked` strike state until fed!
+5. **Quota / Tea Energy Mechanics & Bilingual UI (`EN / 中文`)**
+   - Max `200` Energy (`+10` per cup of Coffee in Antigravity theme, or Warm Tea in Classic Dango theme). Spent by interactions (`Chat -5`, `Screen Roast -8`, `Explore -12`, `/compact -4`, `Co-work Ready -3`). Hits `0` -> enters `Blocked` strike state until refilled!
    - Instant English / Simplified Chinese UI & AI prompt switching in Settings.
 
 6. **Local Custom Skin Upload (`PNG` & `4×7` Spritesheets)**

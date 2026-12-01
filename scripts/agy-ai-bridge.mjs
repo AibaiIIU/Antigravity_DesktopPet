@@ -20,7 +20,7 @@ const PET_PORT = 47821;
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.vs', '__pycache__', 'venv', 'site-packages',
-  'AibaiIIU_Pet_Env', 'Antigravity_DesktopPet_Env', 'PanelProfile', 'tmp'
+  'AibaiIIU_Pet_Env', 'Antigravity_DesktopPet_Env', 'DSP_Env', 'Zemax_Tutor_Env', 'PanelProfile', 'tmp'
 ]);
 
 function isEnglish(reqObj = {}) {
@@ -354,18 +354,21 @@ function stripAllTags(text) {
 function formatMemoryPromptBlock(sessionCtx, notebookMd, reqObj = {}) {
   const parts = [];
   const en = isEnglish(reqObj);
+  const isAgy = !String(reqObj.activeSkin || 'antigravity').toLowerCase().includes('dango');
   const teaPower = reqObj.teaPower !== undefined ? Number(reqObj.teaPower) : 60;
   const maxTea = Number(reqObj.maxTeaPower) || 200;
   const fedCups = Number(reqObj.teaFedCount) || 0;
   const costNow = Number(reqObj.teaCostThisTurn) || 0;
 
   if (en) {
+    const resLabel = isAgy ? 'Quota Energy' : 'Tea Energy';
+    const drinkLabel = isAgy ? 'coffee' : 'warm tea';
     const lowTeaNote = teaPower <= 0
-      ? 'WARNING: After this response, your Tea Energy hits 0 and you enter strike mode! Remind the user playfully to feed warm tea before asking for more work.'
-      : (teaPower <= 25 ? 'NOTE: Your Tea Energy is running low; feel free to playfully ask for a cup of warm tea.' : '');
-    parts.push(`[LIVE POD TELEMETRY & TEA ENERGY (Use exact numbers if asked)]:
-- Remaining Tea Energy: ${teaPower} / ${maxTea} pts (~${(teaPower / 10).toFixed(1)} cups left; this turn spent ${costNow} pts)
-- Total Tea Cups Fed: ${fedCups} cups (1 cup = +10 pts)
+      ? `WARNING: After this response, your ${resLabel} hits 0 and you enter strike mode! Remind the user playfully to feed ${drinkLabel} before asking for more work.`
+      : (teaPower <= 25 ? `NOTE: Your ${resLabel} is running low; feel free to playfully ask for a cup of ${drinkLabel}.` : '');
+    parts.push(`[LIVE POD TELEMETRY & ${resLabel.toUpperCase()} (Use exact numbers if asked)]:
+- Remaining ${resLabel}: ${teaPower} / ${maxTea} pts (~${(teaPower / 10).toFixed(1)} cups of ${drinkLabel} left; this turn spent ${costNow} pts)
+- Total Cups Fed: ${fedCups} cups (1 cup of ${drinkLabel} = +10 pts)
 - Cost Rules: Chat -5, Screen Roast -8, Explore -12, /compact -4, Co-work -3 (0 pts = table-flip strike!)
 - Stats: Tasks completed ${reqObj.completedTasksCount || 0}, tool calls ${reqObj.toolCallsCount || 0}.${lowTeaNote ? '\n' + lowTeaNote : ''}`);
     parts.push(notebookMd
@@ -383,14 +386,16 @@ function formatMemoryPromptBlock(sessionCtx, notebookMd, reqObj = {}) {
     return parts.join('\n\n');
   }
 
+  const resNameZh = isAgy ? '额度值' : '茶力值';
+  const drinkNameZh = isAgy ? '咖啡' : '热茶';
   const lowTeaNote = teaPower <= 0
-    ? '⚠️ 警告：执行完本句后你的茶力值已彻底归零（0点），即将进入冒黑烟灵魂出窍掀键盘罢工状态！请在结尾傲娇提醒主人赶紧投喂热茶，否则下轮绝不干活！'
-    : (teaPower <= 25 ? '⚠️ 注意：你的茶力值快见底了，可以顺嘴向主人撒娇讨杯热茶续命~' : '');
+    ? `⚠️ 警告：执行完本句后你的${resNameZh}已彻底归零（0点），即将进入冒黑烟灵魂出窍掀键盘罢工状态！请在结尾傲娇提醒主人赶紧投喂${drinkNameZh}，否则下轮绝不干活！`
+    : (teaPower <= 25 ? `⚠️ 注意：你的${resNameZh}快见底了，可以顺嘴向主人撒娇讨杯${drinkNameZh}续命~` : '');
 
-  parts.push(`【你当前的真实休眠舱状态与茶力值面板（若用户询问茶力值、热茶杯数或状态，必须严格按此真实数值回答，切勿编造！）】：
-- 当前剩余茶力值：${teaPower} / ${maxTea} 点（折合约 ${(teaPower / 10).toFixed(1)} 杯热茶储量；本轮行动刚消耗了 ${costNow} 点茶力值）
-- 主人历史累计投喂热茶总杯数：${fedCups} 杯（规则：每投喂 1 杯热茶 = +10 点茶力值）
-- 茶力消耗与罢工规则：陪聊一次耗 5 点、看屏锐评耗 8 点、自主探索资料圈耗 12 点、压缩记忆耗 4 点、协同干活每轮耗 3 点；一旦茶力值跌到 0 点，你就会冒黑烟灵魂出窍掀键盘彻底罢工！
+  parts.push(`【你当前的真实休眠舱状态与${resNameZh}面板（若用户询问${resNameZh}、${drinkNameZh}杯数或状态，必须严格按此真实数值回答，切勿编造！）】：
+- 当前剩余${resNameZh}：${teaPower} / ${maxTea} 点（折合约 ${(teaPower / 10).toFixed(1)} 杯${drinkNameZh}储量；本轮行动刚消耗了 ${costNow} 点${resNameZh}）
+- 主人历史累计投喂${drinkNameZh}总杯数：${fedCups} 杯（规则：每投喂 1 杯${drinkNameZh} = +10 点${resNameZh}）
+- 消耗与罢工规则：陪聊一次耗 5 点、看屏锐评耗 8 点、自主探索资料圈耗 12 点、压缩记忆耗 4 点、协同干活每轮耗 3 点；一旦${resNameZh}跌到 0 点，你就会冒黑烟灵魂出窍掀键盘彻底罢工！
 - 协同统计：已陪主人完成任务 ${reqObj.completedTasksCount || 0} 次，联动工具 ${reqObj.toolCallsCount || 0} 次。${lowTeaNote ? '\n' + lowTeaNote : ''}`);
 
   if (notebookMd) {
