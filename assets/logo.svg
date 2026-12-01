@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="agyGrad" x1="25%" y1="15%" x2="75%" y2="85%">
+      <stop offset="0%" stop-color="#34A853"/>
+      <stop offset="32%" stop-color="#FBBC05"/>
+      <stop offset="56%" stop-color="#EA4335"/>
+      <stop offset="82%" stop-color="#4285F4"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="#141923" stroke="#38BDF8" stroke-width="3"/>
+  <ellipse cx="64" cy="100" rx="30" ry="7" fill="#38BDF8" opacity="0.28"/>
+  <path d="M 28 96 C 42 82, 48 28, 64 28 C 80 28, 86 82, 100 96 C 85 100, 77 66, 64 66 C 51 66, 43 100, 28 96 Z" fill="url(#agyGrad)"/>
+  <ellipse cx="64" cy="84" rx="8" ry="4" fill="#E0F2FE" opacity="0.85"/>
+</svg>

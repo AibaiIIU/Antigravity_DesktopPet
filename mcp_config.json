@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "antigravity-pet": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/scripts/aibai-mcp-server.mjs"
+      ]
+    }
+  }
+}

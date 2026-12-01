@@ -1,0 +1,22 @@
+# Runtime environments & user personal data
+*_Env/
+Antigravity_DesktopPet_Env/
+AibaiIIU_Pet_Env/
+
+# Temporary runtime caches & logs
+tmp/
+*.log
+config.json
+ls-auth.json
+http-bridge.json
+latest-ai-reply.json
+ai-request.json
+latest_screen.png
+session-context.json
+knowledge-notebook.md
+
+# Local release zips & OS junk
+*.zip
+.DS_Store
+Thumbs.db
+desktop.ini

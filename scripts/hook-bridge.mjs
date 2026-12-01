@@ -1,0 +1,211 @@
+import { execFile } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PLUGIN_ROOT = path.resolve(__dirname, '..');
+const ENV_ROOT = path.resolve(PLUGIN_ROOT, '..', `${path.basename(PLUGIN_ROOT)}_Env`);
+const APP_DATA_DIR = path.join(ENV_ROOT, 'appdata');
+const BRIDGE_DIR = path.join(APP_DATA_DIR, 'bridge');
+const PORT = 47821;
+const TASK_NAME = fs.existsSync(path.join(PLUGIN_ROOT, 'app', 'AntigravityPet.exe'))
+  ? 'AntigravityPetLauncher'
+  : 'AibaiIIUPetLauncher';
+
+function isEnLocale() {
+  try {
+    const cfgPath = path.join(APP_DATA_DIR, 'config.json');
+    if (fs.existsSync(cfgPath)) {
+      const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf8').replace(/^\uFEFF/, ''));
+      return String(cfg.Language || '').toLowerCase().startsWith('en');
+    }
+  } catch {}
+  return false;
+}
+
+function saveLsAuthFromEnv() {
+  try {
+    const address = process.env.ANTIGRAVITY_LS_ADDRESS || '';
+    const csrfToken = process.env.ANTIGRAVITY_CSRF_TOKEN || '';
+    const projectId = process.env.ANTIGRAVITY_PROJECT_ID || '';
+    const appDataDir = process.env.ANTIGRAVITY_APP_DATA_DIR || '';
+    if (!address || !csrfToken) return;
+    fs.mkdirSync(BRIDGE_DIR, { recursive: true });
+    fs.writeFileSync(
+      path.join(BRIDGE_DIR, 'ls-auth.json'),
+      JSON.stringify({ address, csrfToken, projectId, appDataDir, updatedAt: Math.floor(Date.now() / 1000) }, null, 2),
+      'utf8'
+    );
+  } catch {}
+}
+
+function readStdin(timeoutMs = 180) {
+  return new Promise((resolve) => {
+    let data = '';
+    const timer = setTimeout(() => resolve(data), timeoutMs);
+    process.stdin.setEncoding('utf8');
+    process.stdin.on('data', (chunk) => { data += chunk; });
+    process.stdin.on('end', () => { clearTimeout(timer); resolve(data); });
+    process.stdin.on('error', () => { clearTimeout(timer); resolve(data); });
+  });
+}
+
+function checkHealth(timeoutMs = 180) {
+  return new Promise((resolve) => {
+    const req = http.get({ hostname: '127.0.0.1', port: PORT, path: '/health', timeout: timeoutMs }, (res) => {
+      res.resume();
+      resolve(res.statusCode === 200);
+    });
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+    req.on('error', () => resolve(false));
+  });
+}
+
+function postJson(urlPath, payload, timeoutMs = 240) {
+  return new Promise((resolve) => {
+    const body = JSON.stringify(payload);
+    const req = http.request(
+      {
+        hostname: '127.0.0.1',
+        port: PORT,
+        path: urlPath,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json; charset=utf-8',
+          'Content-Length': Buffer.byteLength(body)
+        },
+        timeout: timeoutMs
+      },
+      (res) => {
+        res.resume();
+        resolve(true);
+      }
+    );
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+    req.on('error', () => resolve(false));
+    req.write(body);
+    req.end();
+  });
+}
+
+function ensurePetLaunched() {
+  return new Promise((resolve) => {
+    execFile('schtasks.exe', ['/Run', '/TN', TASK_NAME], { timeout: 1500, windowsHide: true }, () => resolve());
+  });
+}
+
+function formatToolActivity(toolName, toolInput, en = false) {
+  const name = String(toolName || '').toLowerCase();
+  const filePath = toolInput?.Path || toolInput?.path || '';
+  const baseName = filePath ? path.basename(String(filePath)) : '';
+
+  if (name.includes('run_command') || name.includes('command')) {
+    const summary = toolInput?.toolSummary || toolInput?.CommandLine || (en ? 'Terminal command' : '终端指令');
+    return {
+      toolType: 'geek',
+      message: en
+        ? `🔬 Hardhat & Oscilloscope running: ${String(summary).slice(0, 36)}`
+        : `🔬 戴工程帽调示波器 & 执行: ${String(summary).slice(0, 36)}`
+    };
+  }
+  if (name.includes('edit_file') || name.includes('write_file')) {
+    return {
+      toolType: 'code',
+      message: en
+        ? `👓 Holo-keyboard editing: ${baseName || 'code file'}`
+        : `👓 展开全息键盘编写: ${baseName || '代码文件'}`
+    };
+  }
+  if (name.includes('read_file')) {
+    return {
+      toolType: 'code',
+      message: en
+        ? `👓 Inspecting file on holo-screen: ${baseName || 'file'}`
+        : `👓 全息屏读取检视: ${baseName || '文件'}`
+    };
+  }
+  if (name.includes('search') || name.includes('grep') || name.includes('find')) {
+    return {
+      toolType: 'geek',
+      message: en
+        ? '🔬 Aligning optics & scanning workspace...'
+        : '🔬 调焦光学透镜检索信息中...'
+    };
+  }
+  return {
+    toolType: 'code',
+    message: en
+      ? `👓 Executing: ${toolName || 'AI task'}`
+      : `👓 正在执行: ${toolName || 'AI 协同任务'}`
+  };
+}
+
+async function main() {
+  saveLsAuthFromEnv();
+  const raw = await readStdin();
+  let payload = {};
+  try {
+    if (raw && raw.trim()) payload = JSON.parse(raw);
+  } catch {}
+
+  const en = isEnLocale();
+  const evt = payload.hookEventName || payload.hook_event_name || payload.event || '';
+  let alive = await checkHealth();
+  if (!alive && (evt === 'SessionStart' || evt === 'PreInvocation')) {
+    await ensurePetLaunched();
+    alive = await checkHealth(350);
+  }
+
+  if (alive) {
+    if (evt === 'PreInvocation') {
+      await postJson('/state', {
+        state: 'thinking',
+        toolType: 'think',
+        message: en ? '🤔 Thinking through the next steps...' : '🤔 收到指令，正在托腮思考方案...'
+      });
+    } else if (evt === 'PostToolUse') {
+      const hasErr = Boolean(payload.error || payload.tool_error);
+      if (hasErr) {
+        await postJson('/state', {
+          state: 'blocked',
+          message: en ? '👻 Tool error! Pod smoking & flipping desk (┻━┻)' : '👻 工具报错啦！休眠舱冒黑烟灵魂出窍中 (┻━┻)'
+        });
+      } else {
+        const toolName = payload.toolCall?.name || payload.tool_name || payload.toolName || '';
+        const toolInput = payload.toolCall?.args || payload.tool_input || payload.toolInput || {};
+        const info = formatToolActivity(toolName, toolInput, en);
+        await postJson('/state', {
+          state: info.toolType === 'geek' ? 'geek' : 'coding',
+          toolType: info.toolType,
+          isToolCall: true,
+          message: info.message
+        });
+      }
+    } else if (evt === 'Stop') {
+      const reason = payload.terminationReason || '';
+      const isErr = reason === 'ERROR' || Boolean(payload.error);
+      if (isErr) {
+        await postJson('/state', {
+          state: 'blocked',
+          message: en ? '👻 Task stopped with error — check terminal~' : '👻 任务遇到报错，快看看终端发生了什么~'
+        });
+      } else {
+        await postJson('/state', {
+          state: 'ready',
+          message: en ? '🏆 Mission complete! Raising trophy & warm tea ✨' : '🏆 任务搞定！高举奖杯与暖茶撒星星庆祝 ✨'
+        });
+      }
+    }
+  }
+
+  process.stdout.write('{}');
+}
+
+main()
+  .then(() => process.exit(0))
+  .catch(() => {
+    process.stdout.write('{}');
+    process.exit(0);
+  });
