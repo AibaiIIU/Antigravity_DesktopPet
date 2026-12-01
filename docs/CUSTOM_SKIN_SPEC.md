@@ -2,6 +2,11 @@
 
 **Antigravity_DesktopPet v1.0.0** supports importing custom local desktop pet skins directly from the Control Panel, and lays the standard format foundation for the **v1.1.0 Online Community Skin Sharing Hub**.
 
+> [!NOTE]
+> **⚠️ Beta / Testing Notice / 测试阶段说明**
+> - Local custom skin upload is currently in **Beta testing** and may contain edge-case rendering, scaling, or click-through bugs. Feedback and bug reports are welcome!
+> - **本地自定义形象上传功能目前尚处于测试阶段 (Beta)**，在不同分辨率缩放或特殊 PNG 透明通道下可能存在兼容性 Bug，欢迎使用后反馈改进！
+
 ---
 
 ## 1. File Limits & Requirements / 文件限制与硬性规格

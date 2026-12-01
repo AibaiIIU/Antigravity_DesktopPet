@@ -745,6 +745,7 @@ namespace AibaiIIUPet
 
             DrawDangoExpressionAndGear(c, state, tick, isDragging, dangoCx, dangoCy, glassY, outfit, idleActivity, isAgyLogo);
             DrawSeasonalOutfit(c, state, tick, dangoCx, dangoCy, podTop, glassY, outfit, isAgyLogo);
+            DrawForegroundHeldProps(c, state, tick, isDragging, dangoCx, dangoCy, idleActivity, isAgyLogo);
 
             c.FillRect(27, glassY + 2, 2, glassH - 4, glassShine);
             c.FillRect(30, glassY + 4, 1, glassH - 8, PixelCanvas.Rgba(255, 255, 255, isAgyLogo ? (byte)95 : (byte)45));
@@ -996,15 +997,12 @@ namespace AibaiIIUPet
                 c.SetPx(cx - 6, cy - 1, ColEyeDark); c.SetPx(cx - 5, cy - 2, ColEyeDark); c.SetPx(cx - 4, cy - 1, ColEyeDark);
                 c.SetPx(cx + 3, cy - 1, ColEyeDark); c.SetPx(cx + 4, cy - 2, ColEyeDark); c.SetPx(cx + 5, cy - 1, ColEyeDark);
                 c.FillRect(cx - 1, cy + 1, 2, 1, ColEyeDark);
-                c.FillRect(cx + 6, cy - 4, 4, 3, ColAmberBright);
-                c.FillRect(cx + 7, cy - 1, 2, 2, ColBrass);
-                c.FillRect(cx + 6, cy + 1, 4, 1, ColBrass);
                 return;
             }
 
             if (state == PetState.Thinking)
             {
-                // 思考形态（参考 🤔）：挑眉不对称眉形 + 微抬眼眸 + 撇嘴思考 + 与本体不同色的竖拇指/伸食指托腮手势！
+                // 思考形态（参考 🤔）：挑眉不对称眉形 + 微抬眼眸 + 撇嘴思考（反差色多指托腮手势在衣物前景层绘制）
                 int lookShift = ((tick / 6) % 2 == 0) ? 1 : 0;
                 // 左眉挑高，右眉平压
                 c.FillRect(cx - 6, cy - 5, 3, 1, ColEyeDark);
@@ -1020,25 +1018,6 @@ namespace AibaiIIUPet
                 c.SetPx(cx - 1, cy + 2, ColEyeDark);
                 c.FillRect(cx, cy + 1, 2, 1, ColEyeDark);
                 c.SetPx(cx + 2, cy + 2, ColEyeDark);
-
-                // 与本体反差撞色的托腮多指小手（Antigravity 用琥珀金黄手，团子用冰蓝青白手）
-                uint handEdge = isAgyLogo ? ColAgyOutline : ColOutline;
-                uint handFill = isAgyLogo ? PixelCanvas.Rgba(251, 191, 36) : ColHoloCyan;
-                uint handHi   = isAgyLogo ? PixelCanvas.Rgba(254, 243, 199) : ColWhite;
-                int hb = (tick / 5) % 2;
-
-                // 深色外轮廓托底（让竖起的大拇指、伸出的食指与下方弯曲手掌指缝清晰可辨）
-                c.FillRect(cx - 7, cy + 1 + hb, 3, 7, handEdge);   // 拇指 + 掌背外廓
-                c.FillRect(cx - 5, cy + 3 + hb, 7, 3, handEdge);   // 伸向右侧下巴的食指外廓
-                c.FillRect(cx - 6, cy + 5 + hb, 5, 4, handEdge);   // 下方蜷起的中指/无名指外廓
-
-                // 填充亮色手指主体
-                c.FillRect(cx - 6, cy + 1 + hb, 2, 6, handFill);   // 竖起拇指
-                c.SetPx(cx - 6, cy + 1 + hb, handHi);              // 拇指尖高光
-                c.FillRect(cx - 4, cy + 3 + hb, 5, 2, handFill);   // 指向下巴右方的食指
-                c.SetPx(cx + 1, cy + 3 + hb, handHi);              // 食指尖高光
-                c.FillRect(cx - 5, cy + 6 + hb, 3, 2, handFill);   // 蜷曲手指与手掌
-                c.SetPx(cx - 3, cy + 5 + hb, handEdge);            // 指缝阴影线
                 return;
             }
 
@@ -1056,19 +1035,74 @@ namespace AibaiIIUPet
                 c.SetPx(cx + 4, cy - 2, ColWhite);
             }
 
+            if (state == PetState.Coding)
+            {
+                c.DrawRectBorder(cx - 7, cy - 3, 5, 5, ColEyeDark);
+                c.DrawRectBorder(cx + 2, cy - 3, 5, 5, ColEyeDark);
+                c.FillRect(cx - 2, cy - 1, 4, 1, ColEyeDark);
+                c.SetPx(cx - 6, cy - 2, ColHoloCyan);
+                c.SetPx(cx + 3, cy - 2, ColHoloCyan);
+            }
+            else if (state == PetState.GeekLab)
+            {
+                // 工程安全帽严格限位在玻璃舱内部（不穿模顶盖）
+                int hatBrim = Math.Max(glassY + 6, cy - 7);
+                c.FillRect(cx - 7, hatBrim - 2, 14, 2, ColAmberBright);
+                c.FillRect(cx - 5, hatBrim - 4, 10, 2, ColAmberBright);
+                c.FillRect(cx - 8, hatBrim, 16, 1, ColBrass);
+                c.FillRect(cx - 1, hatBrim - 3, 2, 2, ColWhite);
+                c.DrawRectBorder(cx - 7, cy - 3, 14, 4, ColHoloCyan);
+            }
+        }
+
+        private static void DrawForegroundHeldProps(PixelCanvas c, PetState state, int tick, bool isDragging, int cx, int cy, int idleActivity, bool isAgyLogo)
+        {
+            if (isDragging) return;
+
+            if (state == PetState.Ready)
+            {
+                // 奖杯放在冬夏饰品前景层并右移至 cx + 9（彻底避开墨镜右镜腿且不遮挡杯身）
+                int tx = cx + 9;
+                int ty = cy - 4;
+                c.FillRect(tx, ty, 4, 3, ColAmberBright);
+                c.FillRect(tx + 1, ty + 3, 2, 2, ColBrass);
+                c.FillRect(tx, ty + 5, 4, 1, ColBrass);
+                return;
+            }
+
+            if (state == PetState.Thinking)
+            {
+                // 与本体反差撞色的托腮多指小手（前景绘制，不被冬日围脖遮挡）
+                uint handEdge = isAgyLogo ? ColAgyOutline : ColOutline;
+                uint handFill = isAgyLogo ? PixelCanvas.Rgba(251, 191, 36) : ColHoloCyan;
+                uint handHi   = isAgyLogo ? PixelCanvas.Rgba(254, 243, 199) : ColWhite;
+                int hb = (tick / 5) % 2;
+
+                c.FillRect(cx - 7, cy + 1 + hb, 3, 7, handEdge);
+                c.FillRect(cx - 5, cy + 3 + hb, 7, 3, handEdge);
+                c.FillRect(cx - 6, cy + 5 + hb, 5, 4, handEdge);
+
+                c.FillRect(cx - 6, cy + 1 + hb, 2, 6, handFill);
+                c.SetPx(cx - 6, cy + 1 + hb, handHi);
+                c.FillRect(cx - 4, cy + 3 + hb, 5, 2, handFill);
+                c.SetPx(cx + 1, cy + 3 + hb, handHi);
+                c.FillRect(cx - 5, cy + 6 + hb, 3, 2, handFill);
+                c.SetPx(cx - 3, cy + 5 + hb, handEdge);
+                return;
+            }
+
             if (state == PetState.Idle)
             {
-                // 5 套待机自娱自乐活动：0=喝咖啡(Antigravity)/品茗(团子), 1=拧魔方, 2=涮小火锅, 3=戴耳机听歌, 4=搓复古掌机
+                // 5 套待机自娱自乐活动：前景层绘制，确保咖啡/茶杯、热气与道具永不被夏季墨镜或围脖遮挡
                 int act = Math.Abs(idleActivity) % 5;
                 if (act == 0)
                 {
-                    int cupX = cx + 4;
+                    int cupX = cx + 5;
                     int cupY = cy + 1;
                     c.FillRect(cupX, cupY, 5, 4, ColWhite);
                     c.DrawRectBorder(cupX, cupY, 5, 4, isAgyLogo ? ColPodWhiteEdge : ColTeaDark);
                     if (isAgyLogo)
                     {
-                        // 浓郁现磨黑咖啡 + 浅棕奶泡拉花点
                         c.FillRect(cupX + 1, cupY + 1, 3, 1, PixelCanvas.Rgba(92, 51, 23));
                         c.SetPx(cupX + 2, cupY + 1, PixelCanvas.Rgba(217, 155, 92));
                     }
@@ -1085,7 +1119,6 @@ namespace AibaiIIUPet
                 }
                 else if (act == 1)
                 {
-                    // 🧊 飞速拧三阶彩色像素魔方
                     int rx = cx - 3;
                     int ry = cy + 1 + (tick % 2);
                     c.DrawRectBorder(rx - 1, ry - 1, 7, 7, ColOutline);
@@ -1103,7 +1136,6 @@ namespace AibaiIIUPet
                 }
                 else if (act == 2)
                 {
-                    // 🍲 偷涮赛博红汤小火锅
                     int px = cx - 5;
                     int py = cy + 3;
                     c.FillRect(px, py + 1, 10, 4, ColBrass);
@@ -1118,7 +1150,6 @@ namespace AibaiIIUPet
                 }
                 else if (act == 3)
                 {
-                    // 🎧 戴复古头戴式大耳机听歌晃脑
                     uint hpCol = PixelCanvas.Rgba(14, 165, 233);
                     c.FillRect(cx - 10, cy - 3, 3, 5, hpCol);
                     c.FillRect(cx + 8, cy - 3, 3, 5, hpCol);
@@ -1127,7 +1158,6 @@ namespace AibaiIIUPet
                 }
                 else if (act == 4)
                 {
-                    // 🎮 低头狂搓复古像素掌机 GameBoy
                     int gx = cx - 3;
                     int gy = cy + 1;
                     c.FillRect(gx, gy, 7, 6, PixelCanvas.Rgba(226, 232, 240));
@@ -1136,24 +1166,6 @@ namespace AibaiIIUPet
                     c.SetPx(gx + 1, gy + 4, ColOutline);
                     c.SetPx(gx + 5, gy + 4, ColAlertRed);
                 }
-            }
-            else if (state == PetState.Coding)
-            {
-                c.DrawRectBorder(cx - 7, cy - 3, 5, 5, ColEyeDark);
-                c.DrawRectBorder(cx + 2, cy - 3, 5, 5, ColEyeDark);
-                c.FillRect(cx - 2, cy - 1, 4, 1, ColEyeDark);
-                c.SetPx(cx - 6, cy - 2, ColHoloCyan);
-                c.SetPx(cx + 3, cy - 2, ColHoloCyan);
-            }
-            else if (state == PetState.GeekLab)
-            {
-                // 工程安全帽严格限位在玻璃舱内部（不穿模顶盖）
-                int hatBrim = Math.Max(glassY + 6, cy - 7);
-                c.FillRect(cx - 7, hatBrim - 2, 14, 2, ColAmberBright);
-                c.FillRect(cx - 5, hatBrim - 4, 10, 2, ColAmberBright);
-                c.FillRect(cx - 8, hatBrim, 16, 1, ColBrass);
-                c.FillRect(cx - 1, hatBrim - 3, 2, 2, ColWhite);
-                c.DrawRectBorder(cx - 7, cy - 3, 14, 4, ColHoloCyan);
             }
         }
 
@@ -1688,8 +1700,8 @@ namespace AibaiIIUPet
             stack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    "💡 Antigravity 默认使用纯白悬浮舱（喝咖啡攒额度值）；经典团子使用暖茶棕舱（喝热茶攒茶力值）。本地传图支持透明 .png（<=5MB，*_sheet.png 支持 4×7 多状态）！🌐 在线形象商店将于 v1.1.0 上线。",
-                    "💡 Antigravity uses the pure-white pod (Coffee + Quota Energy); Classic Dango uses warm-tea pod (Tea Energy). Supports transparent .png (<=5MB, *_sheet.png 4x7). 🌐 Online Skin Hub in v1.1.0!"),
+                    "💡 Antigravity 默认使用纯白悬浮舱（喝咖啡攒额度值）；经典团子使用暖茶棕舱（喝热茶攒茶力值）。本地传图支持透明 .png（<=5MB，*_sheet.png 支持 4×7 多状态）！⚠️ 上传形象功能目前处于测试阶段 (Beta)，可能存在兼容性 Bug；🌐 在线形象商店将于 v1.1.0 上线。",
+                    "💡 Antigravity uses the pure-white pod (Coffee + Quota Energy); Classic Dango uses warm-tea pod (Tea Energy). Supports transparent .png (<=5MB, *_sheet.png 4x7). ⚠️ Local skin upload is currently in Beta testing and may have bugs. 🌐 Online Skin Hub in v1.1.0!"),
                 FontSize = 10.8,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 0, 0, 10),
@@ -1728,7 +1740,7 @@ namespace AibaiIIUPet
             stack.Children.Add(MakeLabel(I18n.T(L, "2. 看屏锐评 & 对话 AI 额度通道选择", "2. AI Backend & Quota Channel")));
             _roastEngineBox = new ComboBox { Margin = new Thickness(0, 4, 0, 8), Padding = new Thickness(5) };
             _roastEngineBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🌟 复用本地 Antigravity 模型额度 (免 Key · 下方分场景自由选模型)", "🌟 Reuse Local Antigravity Quota (Keyless · Pick Models Below)"), Tag = "agy_local" });
-            _roastEngineBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "💎 使用 Google Gemini 官方免费额度 / 外部 API (0 消耗 Antigravity)", "💎 Custom / Google Gemini Free API Key (0 Antigravity Usage)"), Tag = "custom_api" });
+            _roastEngineBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "💎 使用 Google Gemini 官方免费额度 / 外部 API [测试中 Beta] (0 消耗 Antigravity)", "💎 Custom / Google Gemini Free API Key [Beta Testing] (0 Antigravity Usage)"), Tag = "custom_api" });
             _roastEngineBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "⚡ 纯本地零延迟窗口感知吐槽 (完全离线 · 0 额度消耗)", "⚡ Local Offline Window Aware Quips (0 Quota Used)"), Tag = "local_fast" });
             SelectComboByTag(_roastEngineBox, _cfg.RoastEngine ?? "agy_local");
             stack.Children.Add(_roastEngineBox);
@@ -1818,12 +1830,12 @@ namespace AibaiIIUPet
             stack.Children.Add(_fullscreenChk);
 
             // 6. 独立 Gemini 免费额度 / 第三方 OpenAI 兼容 API
-            stack.Children.Add(MakeLabel(I18n.T(L, "6. Google Gemini 免费 Key / 第三方 OpenAI 兼容 API 设置", "6. Google Gemini Free API / Custom OpenAI-Compatible API")));
+            stack.Children.Add(MakeLabel(I18n.T(L, "6. Google Gemini 免费 Key / 第三方 OpenAI 兼容 API 设置 (测试阶段 / Beta)", "6. Google Gemini Free API / Custom OpenAI-Compatible API (Beta Testing)")));
             stack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    "💡 可在 Google AI Studio (aistudio.google.com) 免费申请 Gemini API Key（0 消耗 Antigravity 额度），也支持 DeepSeek / OpenRouter / 硅基流动等 OpenAI 兼容接口：",
-                    "💡 Supports free Google AI Studio Gemini API Key (0 Antigravity quota consumed), DeepSeek, OpenRouter, or any OpenAI-compatible endpoint:"),
+                    "💡 可在 Google AI Studio (aistudio.google.com) 免费申请 Gemini API Key（0 消耗 Antigravity 额度），也支持 DeepSeek / OpenRouter / 硅基流动等 OpenAI 兼容接口。\n⚠️ 外接 API 功能目前处于测试阶段，可能存在偶发兼容或调用 Bug，欢迎反馈：",
+                    "💡 Supports free Google AI Studio Gemini API Key (0 Antigravity quota consumed), DeepSeek, OpenRouter, or any OpenAI-compatible endpoint.\n⚠️ External API integration is currently in Beta testing and may have bugs:"),
                 FontSize = 11,
                 TextWrapping = TextWrapping.Wrap,
                 Margin = new Thickness(0, 2, 0, 6),

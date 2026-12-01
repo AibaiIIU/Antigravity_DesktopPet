@@ -32,16 +32,19 @@
 
 3. **三大 AI 额度通道（零门槛免 Key / Google Gemini 免费 Key / 本地离线）**
    - **通道 1 · 复用本地 Antigravity 模型额度（免 Key）**：可在设置台为 `👀看屏识图`、`💬桌面聊天`、`🧭资料圈探索 & /compact` 分别指定模型 ID，后台临时对话默认自动 `Archived` 归档（不弹窗、不占侧边栏）。
-   - **通道 2 · Google Gemini 官方免费 Key / 第三方 OpenAI 兼容 API**：完整保留独立 API 接口，填入 Google AI Studio 免费 Key（如 `gemini-2.5-flash`）或 DeepSeek / OpenRouter / 硅基流动即可 0 消耗 Antigravity 额度。
+   - **通道 2 · Google Gemini 官方免费 Key / 第三方 OpenAI 兼容 API `(测试中 · Beta)`**：完整保留独立 API 接口，填入 Google AI Studio 免费 Key（如 `gemini-2.5-flash`）或 DeepSeek / OpenRouter / 硅基流动即可 0 消耗 Antigravity 额度。
    - **通道 3 · 纯本地离线观察**：零额度消耗识别当前前台窗口并弹出趣味吐槽。
+
+   > [!NOTE]
+   > **⚠️ 测试阶段说明 (Beta)**：**通道 2（外接 API 功能）** 与 **本地自定义形象上传功能** 目前均处于**测试阶段**，可能存在偶发兼容或边缘场景 Bug，使用中如遇问题欢迎通过 Issue 反馈！
 
 4. **连续上下文记忆 + 自主《资料圈手账》 + 额度值/茶力值系统**
    - 点击 **🧭 探索**，桌宠会自主浏览桌面与设定目录中的文档并维护 `knowledge-notebook.md`；支持 `/compact` 自动/手动压缩上下文。
    - 投喂一杯咖啡/暖茶 `+10` 点能量（上限 `200`）；陪聊 `-5`、看屏 `-8`、探索 `-12`、压缩 `-4`、协同收工 `-3`，**归零立即掀桌罢工**，直到补充咖啡/热茶！
 
-5. **中/英双语即时切换 + 本地自定义形象上传**
+5. **中/英双语即时切换 + 本地自定义形象上传 `(测试中 · Beta)`**
    - 设置台首栏支持一键切换 **🇨🇳 简体中文 / 🇺🇸 English**，同步切换全部 UI 文本与 AI 回复语言。
-   - 支持直接上传透明 `.png` 单图或 `4×7` 序列帧精灵图 `*_sheet.png`，详情见 **[docs/CUSTOM_SKIN_SPEC.md](docs/CUSTOM_SKIN_SPEC.md)**。
+   - 支持直接上传透明 `.png` 单图或 `4×7` 序列帧精灵图 `*_sheet.png`，详情见 **[docs/CUSTOM_SKIN_SPEC.md](docs/CUSTOM_SKIN_SPEC.md)** *（注：上传形象功能目前尚在测试中，可能存在 Bug）*。
 
 ---
 

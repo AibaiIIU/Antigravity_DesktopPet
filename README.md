@@ -32,8 +32,11 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 
 3. **Zero-Key Antigravity Model Routing OR Free Gemini / Custom OpenAI API**
    - **Channel 1 — Reuse Local Antigravity Quota (Keyless)**: Independently choose exact models per scenario inside Settings (`Vision Roast`, `Desktop Chat`, `Workspace Explore & /compact`). Ephemeral sessions default to `archive` cleanup (zero sidebar clutter).
-   - **Channel 2 — Google AI Studio Free Gemini Key / OpenAI-Compatible Endpoints**: Plug in a free Google Gemini API key (`gemini-2.5-flash`), DeepSeek, OpenRouter, or any OpenAI-compatible API without consuming Antigravity quota.
+   - **Channel 2 — Google AI Studio Free Gemini Key / OpenAI-Compatible Endpoints `(Beta Testing)`**: Plug in a free Google Gemini API key (`gemini-2.5-flash`), DeepSeek, OpenRouter, or any OpenAI-compatible API without consuming Antigravity quota.
    - **Channel 3 — Offline Local Mode**: Instant window-title awareness with 0 quota usage.
+
+   > [!NOTE]
+   > **🧪 Beta Features Notice (May Contain Bugs)**: Both **Channel 2 (External / Custom OpenAI-Compatible API)** and **Local Custom Skin Upload** below are currently in **Beta testing** — occasional compatibility quirks or bugs may occur. Issues and PR feedback are warmly welcome!
 
 4. **Continuous Session Memory & Autonomous Knowledge Notebook**
    - Click **🧭 Explore** so the pet autonomously browses your configured folders (`Desktop` + workspace roots) and maintains `knowledge-notebook.md`.
@@ -43,8 +46,8 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
    - Max `200` Energy (`+10` per cup of Coffee in Antigravity theme, or Warm Tea in Classic Dango theme). Spent by interactions (`Chat -5`, `Screen Roast -8`, `Explore -12`, `/compact -4`, `Co-work Ready -3`). Hits `0` -> enters `Blocked` strike state until refilled!
    - Instant English / Simplified Chinese UI & AI prompt switching in Settings.
 
-6. **Local Custom Skin Upload (`PNG` & `4×7` Spritesheets)**
-   - Upload your own transparent `.png` single image OR `*_sheet.png` (`4 cols × 7 rows`) directly in Settings! See **[docs/CUSTOM_SKIN_SPEC.md](docs/CUSTOM_SKIN_SPEC.md)** for full rules.
+6. **Local Custom Skin Upload (`PNG` & `4×7` Spritesheets) `(Beta Testing)`**
+   - Upload your own transparent `.png` single image OR `*_sheet.png` (`4 cols × 7 rows`) directly in Settings! See **[docs/CUSTOM_SKIN_SPEC.md](docs/CUSTOM_SKIN_SPEC.md)** for full rules *(currently in Beta testing and may have edge-case bugs)*.
 
 ---
 
