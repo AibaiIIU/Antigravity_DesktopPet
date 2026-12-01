@@ -6,10 +6,10 @@ All notable changes to **Antigravity_DesktopPet** will be documented in this fil
 
 ### Added / 新增
 - **Antigravity Arch Logo Default Skin, White Stasis Pod & Coffee Quota Theme**: Added a dedicated pure-white sci-fi capsule with the 4-color levitating **Antigravity Arch Logo** mascot, powered by **Coffee & Quota Energy** (`antigravity`), kept cleanly separated from the retro brown pod (`Warm Tea & Tea Energy`) of `classic_dango`. Generated matching seamless 64×64 `antigravity.ico` and `logo.svg`.
-- **Upgraded Thinking Hand & Castle/Chalkboard Engineering Pose**: Redesigned `Thinking` pose with asymmetric pondering brows and a contrasting multi-finger chin-stroking hand; redesigned `GeekLab` with a colorful levitating building-block castle and green chalkboard chalk formula analysis (and expanded hook triggers so building/creating/planning also activate it).
+- **Upgraded Thinking Hand & Distinct Skin Engineering Poses**: Redesigned `Thinking` pose with asymmetric pondering brows and a contrasting multi-finger chin-stroking hand; introduced the colorful levitating building-block castle + green chalkboard chalk formula analysis `GeekLab` for `antigravity`, while keeping the original **Oscilloscope + Optical Lens Lab** `GeekLab` exclusive to `classic_dango` (with expanded hook triggers so building/creating/planning also activate it).
 - **Local Custom Skin Upload (`PNG` & `4×7` Spritesheets)**: Added skin picker, **Upload PNG** validator (`<= 5 MB`, `32..2048 px`, transparent RGBA PNG, auto-detection of `*_sheet.png` 4×7 grids), folder shortcut, and spec viewer (`docs/CUSTOM_SKIN_SPEC.md`).
 - **Bilingual (`English` / `简体中文`) Support**: Full EN/ZH localization across main pet UI, hover bar, context menu, Quota/Tea strike prompts, Control Panel, Node AI bridge (`agy-ai-bridge.mjs`), and hook state notifications (`hook-bridge.mjs`).
-- **GitHub-Ready Open Source Packaging**: Added bilingual `README.md` / `README_ZH.md`, `ROADMAP.md`, `CUSTOM_SKIN_SPEC.md`, `LICENSE` (MIT), `.gitignore`, and portable installer `scripts/install-portable.ps1`.
+- **GitHub-Ready Open Source Packaging**: Added bilingual `README.md` / `README_ZH.md` (with explicit AI-assisted development attribution), `ROADMAP.md` / `ROADMAP_ZH.md`, `CUSTOM_SKIN_SPEC.md`, `LICENSE` (MIT), `.gitignore`, and portable installer `scripts/install-portable.ps1`.
 
 ### Fixed & Improved / 修复与优化
 - **Winter Hat Top-Cap Clipping**: Clamped the knit winter beanie, pom-pom, and engineering hard hat strictly inside the glass chamber headroom (`>= glassY + 2`).

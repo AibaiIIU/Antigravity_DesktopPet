@@ -1270,87 +1270,124 @@ namespace AibaiIIUPet
             }
             if (state == PetState.GeekLab)
             {
-                // 左侧：彩色像素积木城堡 (蓝/红/黄/绿乐高积木 + 城门拱洞 + 悬浮下落顶块)
-                int castleX = 2;
-                int floorY = glassY + 25; // y = 48
-                c.FillRect(castleX, floorY, 19, 2, ColAgyOutline);
-                c.FillRect(castleX + 1, floorY, 17, 1, PixelCanvas.Rgba(148, 163, 184));
-
-                // 左城楼积木（蓝底 + 红尖顶）
-                c.FillRect(castleX + 1, floorY - 11, 6, 11, ColAgyBlue);
-                c.DrawRectBorder(castleX + 1, floorY - 11, 6, 11, ColAgyOutline);
-                c.FillRect(castleX + 3, floorY - 8, 2, 3, ColAmberBright); // 小窗
-                c.FillRect(castleX + 1, floorY - 15, 6, 4, ColAgyRed);
-                c.DrawRectBorder(castleX + 1, floorY - 15, 6, 4, ColAgyOutline);
-                c.FillRect(castleX + 3, floorY - 17, 2, 2, ColAgyYellow);
-
-                // 右城楼积木（绿底 + 黄垛口）
-                c.FillRect(castleX + 12, floorY - 11, 6, 11, ColAgyGreen);
-                c.DrawRectBorder(castleX + 12, floorY - 11, 6, 11, ColAgyOutline);
-                c.FillRect(castleX + 14, floorY - 8, 2, 3, ColWhite);
-                c.FillRect(castleX + 12, floorY - 14, 6, 3, ColAgyYellow);
-                c.DrawRectBorder(castleX + 12, floorY - 14, 6, 3, ColAgyOutline);
-
-                // 中央连廊主堡与拱形城堡大门
-                c.FillRect(castleX + 6, floorY - 8, 7, 8, ColAgyYellow);
-                c.DrawRectBorder(castleX + 6, floorY - 8, 7, 8, ColAgyOutline);
-                c.FillRect(castleX + 8, floorY - 4, 3, 4, ColAgyOutline);
-                c.SetPx(castleX + 9, floorY - 5, ColAgyOutline);
-
-                // 顶部悬浮下落组装的小红方块积木 + 零重力闪烁光点
-                int dropStep = tick % 4; // 0..3 缓缓降落拼接
-                int blkY = floorY - 15 + dropStep;
-                c.FillRect(castleX + 7, blkY - 4, 5, 4, ColAgyRed);
-                c.DrawRectBorder(castleX + 7, blkY - 4, 5, 4, ColAgyOutline);
-                c.SetPx(castleX + 8, blkY - 3, ColAmberBright);
-                c.SetPx(castleX + 9, blkY - 6, ColHoloCyan);
-
-                // 右侧：经典教室墨绿黑板 + 白色/黄色粉笔数学公式与曲线分析
-                int bbX = 58;
-                int bbY = glassY + 1; // y = 24
-                int bbW = 20;
-                int bbH = 21;
-                c.FillRect(bbX, bbY, bbW, bbH, PixelCanvas.Rgba(18, 62, 46, 245));
-                c.DrawRectBorder(bbX, bbY, bbW, bbH, ColTeaMid);
-                c.DrawRectBorder(bbX - 1, bbY - 1, bbW + 2, bbH + 2, ColOutline);
-                // 底部粉笔槽 + 白/黄短粉笔
-                c.FillRect(bbX + 1, bbY + bbH - 1, bbW - 2, 2, ColTeaDark);
-                c.FillRect(bbX + 3, bbY + bbH - 2, 3, 1, ColWhite);
-                c.FillRect(bbX + 8, bbY + bbH - 2, 2, 1, ColAmberBright);
-
-                uint chalkW = ColWhite;
-                uint chalkY = ColAmberBright;
-                uint chalkC = ColHoloCyan;
-
-                // 第一行粉笔公式: "E =" 和 "Σx"
-                c.FillRect(bbX + 3, bbY + 3, 3, 5, chalkY);
-                c.SetPx(bbX + 4, bbY + 4, PixelCanvas.Rgba(18, 62, 46));
-                c.SetPx(bbX + 5, bbY + 4, PixelCanvas.Rgba(18, 62, 46));
-                c.SetPx(bbX + 4, bbY + 6, PixelCanvas.Rgba(18, 62, 46));
-                c.SetPx(bbX + 5, bbY + 6, PixelCanvas.Rgba(18, 62, 46));
-                c.FillRect(bbX + 7, bbY + 4, 2, 1, chalkW);
-                c.FillRect(bbX + 7, bbY + 6, 2, 1, chalkW);
-
-                // Σ / mc² 动态书写进度
-                int progress = tick % 6;
-                if (progress >= 0) { c.FillRect(bbX + 11, bbY + 3, 4, 1, chalkW); c.SetPx(bbX + 12, bbY + 4, chalkW); }
-                if (progress >= 1) { c.SetPx(bbX + 13, bbY + 5, chalkW); c.SetPx(bbX + 12, bbY + 6, chalkW); }
-                if (progress >= 2) { c.FillRect(bbX + 11, bbY + 7, 4, 1, chalkW); }
-
-                // 中央分隔公式横线
-                c.FillRect(bbX + 3, bbY + 10, 14, 1, chalkC);
-
-                // 下半区坐标轴 + 渐变增长曲线推演图
-                c.FillRect(bbX + 3, bbY + 12, 1, 6, chalkW);
-                c.FillRect(bbX + 3, bbY + 17, 13, 1, chalkW);
-                for (int px = 0; px < 9; px++)
+                if (isAgyLogo)
                 {
-                    if (px > (tick % 9) + 1) break;
-                    int cyPlot = bbY + 16 - (px * px) / 14;
-                    c.SetPx(bbX + 5 + px, cyPlot, chalkY);
+                    // Antigravity Logo 专属工程动作：左侧彩色像素积木城堡 + 右侧墨绿黑板粉笔公式分析
+                    int castleX = 2;
+                    int floorY = glassY + 25; // y = 48
+                    c.FillRect(castleX, floorY, 19, 2, ColAgyOutline);
+                    c.FillRect(castleX + 1, floorY, 17, 1, PixelCanvas.Rgba(148, 163, 184));
+
+                    // 左城楼积木（蓝底 + 红尖顶）
+                    c.FillRect(castleX + 1, floorY - 11, 6, 11, ColAgyBlue);
+                    c.DrawRectBorder(castleX + 1, floorY - 11, 6, 11, ColAgyOutline);
+                    c.FillRect(castleX + 3, floorY - 8, 2, 3, ColAmberBright);
+                    c.FillRect(castleX + 1, floorY - 15, 6, 4, ColAgyRed);
+                    c.DrawRectBorder(castleX + 1, floorY - 15, 6, 4, ColAgyOutline);
+                    c.FillRect(castleX + 3, floorY - 17, 2, 2, ColAgyYellow);
+
+                    // 右城楼积木（绿底 + 黄垛口）
+                    c.FillRect(castleX + 12, floorY - 11, 6, 11, ColAgyGreen);
+                    c.DrawRectBorder(castleX + 12, floorY - 11, 6, 11, ColAgyOutline);
+                    c.FillRect(castleX + 14, floorY - 8, 2, 3, ColWhite);
+                    c.FillRect(castleX + 12, floorY - 14, 6, 3, ColAgyYellow);
+                    c.DrawRectBorder(castleX + 12, floorY - 14, 6, 3, ColAgyOutline);
+
+                    // 中央连廊主堡与拱形城堡大门
+                    c.FillRect(castleX + 6, floorY - 8, 7, 8, ColAgyYellow);
+                    c.DrawRectBorder(castleX + 6, floorY - 8, 7, 8, ColAgyOutline);
+                    c.FillRect(castleX + 8, floorY - 4, 3, 4, ColAgyOutline);
+                    c.SetPx(castleX + 9, floorY - 5, ColAgyOutline);
+
+                    // 顶部悬浮下落组装的小红方块积木 + 零重力闪烁光点
+                    int dropStep = tick % 4;
+                    int blkY = floorY - 15 + dropStep;
+                    c.FillRect(castleX + 7, blkY - 4, 5, 4, ColAgyRed);
+                    c.DrawRectBorder(castleX + 7, blkY - 4, 5, 4, ColAgyOutline);
+                    c.SetPx(castleX + 8, blkY - 3, ColAmberBright);
+                    c.SetPx(castleX + 9, blkY - 6, ColHoloCyan);
+
+                    // 右侧：经典教室墨绿黑板 + 白色/黄色粉笔数学公式与曲线分析
+                    int bbX = 58;
+                    int bbY = glassY + 1; // y = 24
+                    int bbW = 20;
+                    int bbH = 21;
+                    c.FillRect(bbX, bbY, bbW, bbH, PixelCanvas.Rgba(18, 62, 46, 245));
+                    c.DrawRectBorder(bbX, bbY, bbW, bbH, ColTeaMid);
+                    c.DrawRectBorder(bbX - 1, bbY - 1, bbW + 2, bbH + 2, ColOutline);
+                    c.FillRect(bbX + 1, bbY + bbH - 1, bbW - 2, 2, ColTeaDark);
+                    c.FillRect(bbX + 3, bbY + bbH - 2, 3, 1, ColWhite);
+                    c.FillRect(bbX + 8, bbY + bbH - 2, 2, 1, ColAmberBright);
+
+                    uint chalkW = ColWhite;
+                    uint chalkY = ColAmberBright;
+                    uint chalkC = ColHoloCyan;
+
+                    c.FillRect(bbX + 3, bbY + 3, 3, 5, chalkY);
+                    c.SetPx(bbX + 4, bbY + 4, PixelCanvas.Rgba(18, 62, 46));
+                    c.SetPx(bbX + 5, bbY + 4, PixelCanvas.Rgba(18, 62, 46));
+                    c.SetPx(bbX + 4, bbY + 6, PixelCanvas.Rgba(18, 62, 46));
+                    c.SetPx(bbX + 5, bbY + 6, PixelCanvas.Rgba(18, 62, 46));
+                    c.FillRect(bbX + 7, bbY + 4, 2, 1, chalkW);
+                    c.FillRect(bbX + 7, bbY + 6, 2, 1, chalkW);
+
+                    int progress = tick % 6;
+                    if (progress >= 0) { c.FillRect(bbX + 11, bbY + 3, 4, 1, chalkW); c.SetPx(bbX + 12, bbY + 4, chalkW); }
+                    if (progress >= 1) { c.SetPx(bbX + 13, bbY + 5, chalkW); c.SetPx(bbX + 12, bbY + 6, chalkW); }
+                    if (progress >= 2) { c.FillRect(bbX + 11, bbY + 7, 4, 1, chalkW); }
+
+                    c.FillRect(bbX + 3, bbY + 10, 14, 1, chalkC);
+
+                    c.FillRect(bbX + 3, bbY + 12, 1, 6, chalkW);
+                    c.FillRect(bbX + 3, bbY + 17, 13, 1, chalkW);
+                    for (int px = 0; px < 9; px++)
+                    {
+                        if (px > (tick % 9) + 1) break;
+                        int cyPlot = bbY + 16 - (px * px) / 14;
+                        c.SetPx(bbX + 5 + px, cyPlot, chalkY);
+                    }
+                    int penX = bbX + 5 + Math.Min(8, (tick % 9) + 1);
+                    c.SetPx(penX, bbY + 13, ColWhite);
                 }
-                int penX = bbX + 5 + Math.Min(8, (tick % 9) + 1);
-                c.SetPx(penX, bbY + 13, ColWhite);
+                else
+                {
+                    // 经典小团子保留原有专属工程动作：左侧实时正弦示波器 + 右侧 Zemax 双凸透镜光路聚焦
+                    int oscX = 3;
+                    int oscY = glassY + 3;
+                    c.FillRect(oscX, oscY, 18, 18, PixelCanvas.Rgba(20, 35, 28, 230));
+                    c.DrawRectBorder(oscX, oscY, 18, 18, ColTeaLight);
+                    c.FillRect(oscX + 2, oscY + 9, 14, 1, PixelCanvas.Rgba(16, 185, 129, 70));
+                    for (int wx = 0; wx < 14; wx++)
+                    {
+                        double phase = (wx + tick * 1.4) * 0.55;
+                        int wy = oscY + 9 + (int)Math.Round(Math.Sin(phase) * 5.0);
+                        c.SetPx(oscX + 2 + wx, wy, ColEmerald);
+                        c.SetPx(oscX + 2 + wx, wy - 1, PixelCanvas.Rgba(110, 231, 183, 140));
+                    }
+
+                    int lensX = 61;
+                    int lensY = glassY + 3;
+                    c.FillEllipse(lensX + 3, lensY + 9, 2, 7, ColHoloCyan);
+                    c.FillEllipse(lensX + 10, lensY + 9, 2, 5, ColHoloCyan);
+                    int focusX = lensX + 16;
+                    int focusY = lensY + 9;
+                    c.FillRect(lensX - 3, lensY + 5, 6, 1, ColAmberBright);
+                    c.FillRect(lensX - 3, lensY + 9, 6, 1, ColAmberBright);
+                    c.FillRect(lensX - 3, lensY + 13, 6, 1, ColAmberBright);
+                    for (int dx = 0; dx < 7; dx++)
+                    {
+                        c.SetPx(lensX + 3 + dx, lensY + 5 + dx / 2, ColHoloCyan);
+                        c.SetPx(lensX + 3 + dx, lensY + 9, ColAmberBright);
+                        c.SetPx(lensX + 3 + dx, lensY + 13 - dx / 2, ColHoloCyan);
+                    }
+                    for (int dx = 0; dx < 6; dx++)
+                    {
+                        c.SetPx(lensX + 10 + dx, lensY + 7 + dx / 3, ColHoloCyan);
+                        c.SetPx(lensX + 10 + dx, lensY + 9, ColWhite);
+                        c.SetPx(lensX + 10 + dx, lensY + 11 - dx / 3, ColHoloCyan);
+                    }
+                    c.FillEllipse(focusX, focusY, 2, 2, (tick % 2 == 0) ? ColWhite : ColAmberBright);
+                }
                 return;
             }
             if (state == PetState.Ready)
@@ -1668,7 +1705,9 @@ namespace AibaiIIUPet
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, isAgyTheme ? "☕ 喝咖啡摸鱼待机 (Idle)" : "🍵 佛系泡茶待机 (Idle)", "☕ Chill Coffee / Tea Idle (Idle)"), Tag = "idle" });
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🤔 托腮多指思考形态 (Thinking)", "🤔 Chin-Stroking Thinking Pose (Thinking)"), Tag = "thinking" });
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "👓 全息屏狂敲代码 (Coding)", "👓 Holo-Screens Coding (Coding)"), Tag = "coding" });
-            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🧱 戴工程帽搭积木城堡 & 黑板公式分析 (GeekLab)", "🧱 Building Castle Blocks & Chalkboard Formula (GeekLab)"), Tag = "geek" });
+            _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L,
+                isAgyTheme ? "🧱 戴工程帽搭积木城堡 & 黑板公式分析 (GeekLab)" : "🔬 戴工程帽调光路 & 示波器 (GeekLab)",
+                isAgyTheme ? "🧱 Building Castle Blocks & Chalkboard Formula (GeekLab)" : "🔬 Geek Lab Oscilloscope & Optics (GeekLab)"), Tag = "geek" });
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "🏆 撒星星举奖杯庆祝 (Ready)", "🏆 Victory Trophy & Stars (Ready)"), Tag = "ready" });
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "👻 冒黑烟灵魂出窍掀键盘 (Blocked)", "👻 Smoke & Table Flip Strike (Blocked)"), Tag = "blocked" });
             _modeLockBox.Items.Add(new ComboBoxItem { Content = I18n.T(L, "💤 趴舱呼呼打盹 (Nap)", "💤 Cozy Pod Nap (Nap)"), Tag = "nap" });
@@ -2982,13 +3021,14 @@ namespace AibaiIIUPet
         private void CyclePoseMode()
         {
             string[] modes = new[] { "auto", "thinking", "coding", "geek", "ready", "blocked", "nap", "idle" };
+            bool agyTheme = IsAgyTheme();
             string[] namesZh = new[] {
-                "⚡ 自动随状态实时联动", "🤔 托腮多指思考形态", "👓 环绕全息屏狂敲代码", "🧱 戴工程帽搭积木城堡 & 黑板公式分析",
-                "🏆 撒星星举奖杯庆祝", "👻 冒黑烟灵魂出窍掀翻键盘", "💤 趴在休眠舱呼呼打盹", IsAgyTheme() ? "☕ 现磨咖啡摸鱼待机" : "🍵 佛系泡茶待机"
+                "⚡ 自动随状态实时联动", "🤔 托腮多指思考形态", "👓 环绕全息屏狂敲代码", agyTheme ? "🧱 戴工程帽搭积木城堡 & 黑板公式分析" : "🔬 戴工程帽调光路 & 示波器",
+                "🏆 撒星星举奖杯庆祝", "👻 冒黑烟灵魂出窍掀翻键盘", "💤 趴在休眠舱呼呼打盹", agyTheme ? "☕ 现磨咖啡摸鱼待机" : "🍵 佛系泡茶待机"
             };
             string[] namesEn = new[] {
-                "⚡ Auto-Sync Live State", "🤔 Chin-Stroking Thinking Pose", "👓 Holo-Screens Coding", "🧱 Castle Blocks & Chalkboard Analysis",
-                "🏆 Victory Trophy & Stars", "👻 Smoke & Table Flip Strike", "💤 Cozy Nap Zzz", IsAgyTheme() ? "☕ Chill Coffee Idle" : "🍵 Chill Tea Idle"
+                "⚡ Auto-Sync Live State", "🤔 Chin-Stroking Thinking Pose", "👓 Holo-Screens Coding", agyTheme ? "🧱 Castle Blocks & Chalkboard Analysis" : "🔬 Geek Lab Oscilloscope & Optics",
+                "🏆 Victory Trophy & Stars", "👻 Smoke & Table Flip Strike", "💤 Cozy Nap Zzz", agyTheme ? "☕ Chill Coffee Idle" : "🍵 Chill Tea Idle"
             };
             int idx = Array.IndexOf(modes, (_config.ManualModeLock ?? "auto").ToLowerInvariant());
             int next = (idx + 1) % modes.Length;
@@ -3550,12 +3590,16 @@ namespace AibaiIIUPet
                         {
                             _liveAgentState = (toolType == "command" || toolType == "geek") ? PetState.GeekLab : PetState.Coding;
                             if (!string.IsNullOrWhiteSpace(msg))
-                                ShowBubble(_liveAgentState == PetState.GeekLab ? T("🧱 积木工程与黑板推演中", "🧱 Building & Analyzing") : T("👓 正在编码", "👓 Coding"), msg, 24);
+                            {
+                                string geekHdr = IsAgyTheme() ? T("🧱 积木工程与黑板推演中", "🧱 Building & Analyzing") : T("🔬 示波器与光路实验室", "🔬 Oscilloscope & Optics Lab");
+                                ShowBubble(_liveAgentState == PetState.GeekLab ? geekHdr : T("👓 正在编码", "👓 Coding"), msg, 24);
+                            }
                         }
                         else if (st == "geek")
                         {
                             _liveAgentState = PetState.GeekLab;
-                            if (!string.IsNullOrWhiteSpace(msg)) ShowBubble(T("🧱 搭积木城堡 & 黑板公式分析", "🧱 Castle Blocks & Chalkboard"), msg, 24);
+                            if (!string.IsNullOrWhiteSpace(msg))
+                                ShowBubble(IsAgyTheme() ? T("🧱 搭积木城堡 & 黑板公式分析", "🧱 Castle Blocks & Chalkboard") : T("🔬 戴工程帽调光路 & 示波器", "🔬 Oscilloscope & Optics Lab"), msg, 24);
                         }
                         else if (st == "ready")
                         {

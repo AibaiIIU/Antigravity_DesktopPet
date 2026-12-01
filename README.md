@@ -12,12 +12,14 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 
 1. **Official Antigravity Logo Skin & Separate Theme Worlds**
    - **`Antigravity` Default Skin (Pure-White Stasis Pod)**: Inspired by the **Antigravity CLI / IDE 4-color levitating arch** inside a sleek white pearl stasis capsule, powered by **☕ Coffee** & **Quota Energy**.
-   - **`Classic Amber Dango` Skin (Warm-Tea Brown Pod)**: Switchable anytime in Settings — retro brown pod powered by **🍵 Warm Tea** & **Tea Energy**.
+   - **`Classic Amber Dango` Skin (Warm-Tea Brown Pod)**: Switchable anytime in Settings — retro brown pod powered by **🍵 Warm Tea** & **Tea Energy**, while keeping its original exclusive **🔬 Oscilloscope & Zemax Optical Lens Lab** engineering pose!
    - **7 Reactive States**:
      - `Idle` — Rotating mini-activities (sipping coffee/tea, solving a Rubik's cube, cyber hotpot, headphones music, retro handheld) + optional desktop roaming.
      - `Thinking` — Ponder brows + expressive eyes + contrasting multi-finger chin-stroking hand (`🤔` style) with `?` / 💡 thought cloud bubbles.
      - `Coding` — Holo-glasses + dual floating cyan code terminals & keyboard (triggers on `read_file` / `edit_file`).
-     - `GeekLab` — Hard hat + **colorful building-block castle** + **green chalkboard chalk formula analysis** (triggers on commands, file creation `write_file`, planning, subagents, workflows, MCP tools, search, and workspace explore).
+     - `GeekLab` — Triggers on commands, file creation (`write_file`), planning, subagents, workflows, MCP tools, search, and workspace explore:
+       - **`Antigravity` Skin**: Hard hat + **colorful building-block castle** + **green chalkboard chalk formula analysis**.
+       - **`Classic Dango` Skin**: Hard hat + **live sine oscilloscope + dual-convex optical lens ray-tracing**.
      - `Ready` — Trophy & celebration stars on task completion.
      - `Blocked` — Smoke, mini-ghost, and flipped keyboard (also triggered automatically when Quota/Tea Energy hits `0`!).
      - `Nap` — Cozy sleep (`Zzz`) after 6 minutes of idle.
@@ -82,8 +84,14 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 
 - **[简体中文说明书 (README_ZH.md)](README_ZH.md)**
 - **[Custom Skin Upload Specification / 自定义形象上传规格 (docs/CUSTOM_SKIN_SPEC.md)](docs/CUSTOM_SKIN_SPEC.md)**
-- **[Future Version Roadmap / 未来更新计划 (ROADMAP.md)](ROADMAP.md)**
+- **[Future Version Roadmap (EN)](ROADMAP.md)** / **[未来更新计划图 (ZH)](ROADMAP_ZH.md)**
 - **[Changelog / 更新日志 (CHANGELOG.md)](CHANGELOG.md)**
+
+---
+
+## 🤖 AI-Assisted Development Notice
+
+> **Note**: This project (including pixel-art rendering code, WPF desktop companion, Node.js bridge scripts, hooks, and documentation) was designed and implemented with the assistance of AI tools (**Google Antigravity**).
 
 ---
 
