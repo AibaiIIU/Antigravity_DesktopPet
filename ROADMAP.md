@@ -4,15 +4,25 @@
 
 ```mermaid
 flowchart LR
-    V10["v1.0.0 Release\nAntigravity Logo + White Pod\nCoffee Quota · Local PNG Skins\nEN/ZH · Click-Through · Center Panel"] --> V101["v1.0.1 Current\nUnified Antigravity White Theme\nSpeech Bubble · Hover Bar · Chat Box\nControl Panel & Modern Typography"]
-    V101 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
+    V10["v1.0.0 Release\nAntigravity Logo + White Pod\nCoffee Quota · Local PNG Skins\nEN/ZH · Click-Through · Center Panel"] --> V101["v1.0.1 Release\nUnified Antigravity White Theme\nSpeech Bubble · Hover Bar · Chat Box\nControl Panel & Modern Typography"]
+    V101 --> V102["v1.0.2 Current\nPearlescent Aurora Multi-Tone Pod\nIridescent Cap & Base Trim Strips\nPrism-Gradient Outer UI Borders"]
+    V102 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
     V11 --> V12["v1.2.0 Planned\nGIF / APNG Animated Skins\nCozy Sound Effects (SFX)\nSwitchable Bubble Themes"]
     V12 --> V13["v1.3.0 Future\nPer-Monitor Mixed-DPI Polish\nCommunity Webhooks & Tool Cards\nMCP Extension API"]
 ```
 
 ---
 
-## ✅ v1.0.1 — Unified Antigravity White UI Theme (Current)
+## ✅ v1.0.2 — Pearlescent Aurora Pod & Prism-Gradient UI (Current)
+
+Elevated the Antigravity visual identity from flat white into an expressive **Pearlescent Aurora** multi-tone aesthetic:
+
+- **Sculpted 5-Tone Pearlescent Stasis Pod**: Replaced flat whites with twilight sapphire outlines, glacier periwinkle bevels, cloud porcelain midtones, pearl-ice highlights, and pure-white specular rims, finished with iridescent cyan-periwinkle-orchid-mint trim strips along the cap seam and base rim.
+- **Prism-Gradient Outer Borders & Layered Surfaces**: Added luminous pearl-lavender gradient fills and colorful prism-aurora borders (`#38BDF8 -> #6366F1 -> #A855F7 -> #34D399`) to the speech bubble, hover quick bar & buttons, inline chat box, and Control Panel header card/surfaces, plus live skin-switch theme updates via HTTP `/control`.
+
+---
+
+## ✅ v1.0.1 — Unified Antigravity White UI Theme
 
 Polished the full Antigravity visual experience so every floating widget and settings window matches the white stasis pod:
 

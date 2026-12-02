@@ -120,6 +120,57 @@ namespace AibaiIIUPet
         }
     }
 
+    public static class AuroraTheme
+    {
+        public static readonly System.Windows.Media.FontFamily AgyFont =
+            new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI");
+        public static readonly System.Windows.Media.FontFamily TeaFont =
+            new System.Windows.Media.FontFamily("Microsoft YaHei UI");
+
+        public static System.Windows.Media.LinearGradientBrush Grad(
+            double x0, double y0, double x1, double y1,
+            params System.Windows.Media.GradientStop[] stops)
+        {
+            var b = new System.Windows.Media.LinearGradientBrush
+            {
+                StartPoint = new System.Windows.Point(x0, y0),
+                EndPoint = new System.Windows.Point(x1, y1)
+            };
+            foreach (var st in stops) b.GradientStops.Add(st);
+            return b;
+        }
+
+        public static System.Windows.Media.GradientStop Stop(double offset, byte a, byte r, byte g, byte b)
+        {
+            return new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromArgb(a, r, g, b), offset);
+        }
+
+        public static System.Windows.Media.GradientStop Stop(double offset, byte r, byte g, byte b)
+        {
+            return new System.Windows.Media.GradientStop(System.Windows.Media.Color.FromRgb(r, g, b), offset);
+        }
+
+        public static System.Windows.Media.Brush PrismBorderBrush()
+        {
+            return Grad(0, 0, 1, 1,
+                Stop(0.0, 56, 189, 248),
+                Stop(0.38, 99, 102, 241),
+                Stop(0.72, 168, 85, 247),
+                Stop(1.0, 52, 211, 153));
+        }
+
+        public static System.Windows.Media.Effects.DropShadowEffect CardShadow(double blur, double depth, double opacity)
+        {
+            return new System.Windows.Media.Effects.DropShadowEffect
+            {
+                Color = System.Windows.Media.Color.FromRgb(79, 98, 148),
+                BlurRadius = blur,
+                ShadowDepth = depth,
+                Opacity = opacity
+            };
+        }
+    }
+
     public static class EnvPaths
     {
         public static string GetPluginRoot()
@@ -629,20 +680,49 @@ namespace AibaiIIUPet
         static readonly uint ColSmokeDark   = PixelCanvas.Rgba(71, 85, 105, 210);
         static readonly uint ColSmokeLight  = PixelCanvas.Rgba(148, 163, 184, 175);
 
-        // Antigravity 白色主题悬浮舱 & CLI 四色悬浮拱门 Logo 色板
+        // Antigravity 珠光极光白主题悬浮舱 & CLI 四色悬浮拱门 Logo 色板
         static readonly uint ColAgyOutline    = PixelCanvas.Rgba(20, 26, 40);
         static readonly uint ColAgyBlue       = PixelCanvas.Rgba(66, 133, 244);
         static readonly uint ColAgyRed        = PixelCanvas.Rgba(234, 67, 53);
         static readonly uint ColAgyYellow     = PixelCanvas.Rgba(251, 188, 5);
         static readonly uint ColAgyGreen      = PixelCanvas.Rgba(52, 168, 83);
         static readonly uint ColAgyCoreFace   = PixelCanvas.Rgba(240, 249, 255, 165);
-        static readonly uint ColPodWhiteEdge  = PixelCanvas.Rgba(71, 85, 105);
-        static readonly uint ColPodWhiteDark  = PixelCanvas.Rgba(188, 200, 216);
-        static readonly uint ColPodWhiteMid   = PixelCanvas.Rgba(240, 244, 250);
-        static readonly uint ColPodWhiteLight = PixelCanvas.Rgba(255, 255, 255);
-        static readonly uint ColPodWhiteGlass = PixelCanvas.Rgba(228, 241, 255, 222);
-        static readonly uint ColPodWhiteTint  = PixelCanvas.Rgba(255, 255, 255, 95);
-        static readonly uint ColPodWhiteShine = PixelCanvas.Rgba(255, 255, 255, 175);
+        static readonly uint ColPodWhiteEdge  = PixelCanvas.Rgba(58, 74, 108);
+        static readonly uint ColPodWhiteDark  = PixelCanvas.Rgba(158, 178, 214);
+        static readonly uint ColPodWhiteMid   = PixelCanvas.Rgba(219, 230, 246);
+        static readonly uint ColPodWhiteLight = PixelCanvas.Rgba(242, 247, 255);
+        static readonly uint ColPodWhiteCream = PixelCanvas.Rgba(255, 255, 255);
+        static readonly uint ColPodWhiteGlass = PixelCanvas.Rgba(216, 234, 254, 218);
+        static readonly uint ColPodWhiteTint  = PixelCanvas.Rgba(236, 233, 254, 78);
+        static readonly uint ColPodWhiteShine = PixelCanvas.Rgba(255, 255, 255, 195);
+
+        private static uint AuroraTrimPixel(int idx, int span)
+        {
+            double t = span <= 1 ? 0.0 : (double)idx / (span - 1);
+            byte r, g, b;
+            if (t < 0.34)
+            {
+                double u = t / 0.34;
+                r = (byte)(125 + (165 - 125) * u);
+                g = (byte)(211 + (180 - 211) * u);
+                b = 252;
+            }
+            else if (t < 0.68)
+            {
+                double u = (t - 0.34) / 0.34;
+                r = (byte)(165 + (216 - 165) * u);
+                g = 180;
+                b = (byte)(252 + (254 - 252) * u);
+            }
+            else
+            {
+                double u = (t - 0.68) / 0.32;
+                r = (byte)(216 + (110 - 216) * u);
+                g = (byte)(180 + (231 - 180) * u);
+                b = (byte)(254 + (183 - 254) * u);
+            }
+            return PixelCanvas.Rgba(r, g, b, 225);
+        }
 
         public static void RenderFrame(PixelCanvas c, PetState state, int tick, bool isDragging, double pomodoroRatio, double teaRatio = 0.65, string outfit = "winter", int idleActivity = 0, string skinId = "antigravity")
         {
@@ -653,7 +733,7 @@ namespace AibaiIIUPet
             uint podDark    = isAgyLogo ? ColPodWhiteDark : ColTeaDark;
             uint podMid     = isAgyLogo ? ColPodWhiteMid : ColTeaMid;
             uint podLight   = isAgyLogo ? ColPodWhiteLight : ColTeaLight;
-            uint podCream   = isAgyLogo ? ColWhite : ColTeaCream;
+            uint podCream   = isAgyLogo ? ColPodWhiteCream : ColTeaCream;
             uint glassBg    = isAgyLogo ? ColPodWhiteGlass : ColGlassBg;
             uint glassTint  = isAgyLogo ? ColPodWhiteTint : ColGlassTint;
             uint glassShine = isAgyLogo ? ColPodWhiteShine : ColGlassShine;
@@ -707,6 +787,14 @@ namespace AibaiIIUPet
             c.FillRect(26, podTop + 1, 28, 3, podLight);
             c.FillRect(28, podTop + 1, 12, 2, podCream);
             c.FillRect(23, podTop + 6, 34, 3, podDark);
+            if (isAgyLogo)
+            {
+                for (int ax = 24; ax <= 55; ax++)
+                {
+                    if (ax >= cx - 5 && ax <= cx + 4) continue;
+                    c.SetPx(ax, podTop + 5, AuroraTrimPixel(ax - 24, 32));
+                }
+            }
             c.DrawRectBorder(23, podTop, 34, 9, podOutline);
             c.SetPx(26, podTop + 4, podOutline);
             c.SetPx(53, podTop + 4, podOutline);
@@ -755,6 +843,13 @@ namespace AibaiIIUPet
             int baseY = glassY + glassH;
             c.FillRect(22, baseY, 36, 9, podMid);
             c.FillRect(23, baseY + 1, 34, 2, podLight);
+            if (isAgyLogo)
+            {
+                for (int ax = 23; ax <= 56; ax++)
+                {
+                    c.SetPx(ax, baseY + 2, AuroraTrimPixel(ax - 23, 34));
+                }
+            }
             c.FillRect(22, baseY + 6, 36, 3, podDark);
             c.DrawRectBorder(21, baseY, 38, 9, podOutline);
 
@@ -1586,56 +1681,61 @@ namespace AibaiIIUPet
             bool isAgyTheme = !string.Equals(selectedSkinId ?? "antigravity", "classic_dango", StringComparison.OrdinalIgnoreCase);
             _isAgyTheme = isAgyTheme;
 
-            var agyFont = new System.Windows.Media.FontFamily("Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI");
-            var teaFont = new System.Windows.Media.FontFamily("Microsoft YaHei UI");
-            Background = new SolidColorBrush(isAgyTheme
-                ? System.Windows.Media.Color.FromRgb(248, 249, 250)
-                : System.Windows.Media.Color.FromRgb(42, 31, 24));
+            Background = isAgyTheme
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 1,
+                    AuroraTheme.Stop(0.0, 249, 251, 255),
+                    AuroraTheme.Stop(0.5, 240, 245, 254),
+                    AuroraTheme.Stop(1.0, 244, 240, 254))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(42, 31, 24));
             Foreground = new SolidColorBrush(isAgyTheme
-                ? System.Windows.Media.Color.FromRgb(32, 33, 36)
+                ? System.Windows.Media.Color.FromRgb(30, 41, 59)
                 : System.Windows.Media.Color.FromRgb(243, 226, 204));
-            FontFamily = isAgyTheme ? agyFont : teaFont;
+            FontFamily = isAgyTheme ? AuroraTheme.AgyFont : AuroraTheme.TeaFont;
 
             var mutedTipBrush = new SolidColorBrush(isAgyTheme
-                ? System.Windows.Media.Color.FromRgb(95, 99, 104)
+                ? System.Windows.Media.Color.FromRgb(71, 85, 105)
                 : System.Windows.Media.Color.FromRgb(218, 188, 154));
             var subLabelBrush = new SolidColorBrush(isAgyTheme
-                ? System.Windows.Media.Color.FromRgb(60, 64, 67)
+                ? System.Windows.Media.Color.FromRgb(51, 65, 85)
                 : System.Windows.Media.Color.FromRgb(181, 142, 107));
             var skinTipBrush = new SolidColorBrush(isAgyTheme
-                ? System.Windows.Media.Color.FromRgb(95, 99, 104)
+                ? System.Windows.Media.Color.FromRgb(71, 85, 105)
                 : System.Windows.Media.Color.FromRgb(181, 142, 107));
 
             Title = I18n.T(L,
-                isAgyTheme ? "Antigravity 桌宠 · 白色休眠舱控制台" : "AibaiIIU · 暖茶休眠舱控制台",
-                isAgyTheme ? "Antigravity Desktop Pet · White Pod Panel" : "AibaiIIU · Tea Pod Control Panel");
+                isAgyTheme ? "Antigravity 桌宠 · 珠光极光休眠舱控制台" : "AibaiIIU · 暖茶休眠舱控制台",
+                isAgyTheme ? "Antigravity Desktop Pet · Pearlescent Pod Panel" : "AibaiIIU · Tea Pod Control Panel");
 
             var root = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(18) };
             var stack = new StackPanel();
 
             var headerBorder = new Border
             {
-                Background = new SolidColorBrush(isAgyTheme
-                    ? System.Windows.Media.Color.FromRgb(255, 255, 255)
-                    : System.Windows.Media.Color.FromRgb(62, 45, 34)),
-                BorderBrush = new SolidColorBrush(isAgyTheme
-                    ? System.Windows.Media.Color.FromRgb(66, 133, 244)
-                    : System.Windows.Media.Color.FromRgb(56, 189, 248)),
-                BorderThickness = new Thickness(1.5),
+                Background = isAgyTheme
+                    ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 1,
+                        AuroraTheme.Stop(0.0, 255, 255, 255),
+                        AuroraTheme.Stop(0.55, 238, 245, 255),
+                        AuroraTheme.Stop(1.0, 243, 236, 255))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromRgb(62, 45, 34)),
+                BorderBrush = isAgyTheme
+                    ? AuroraTheme.PrismBorderBrush()
+                    : new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248)),
+                BorderThickness = new Thickness(isAgyTheme ? 1.8 : 1.5),
                 CornerRadius = new CornerRadius(10),
                 Padding = new Thickness(14, 10, 14, 10),
-                Margin = new Thickness(0, 0, 0, 14)
+                Margin = new Thickness(0, 0, 0, 14),
+                Effect = isAgyTheme ? AuroraTheme.CardShadow(10, 2, 0.12) : null
             };
             var headerStack = new StackPanel();
             headerStack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.1 · 白色悬浮舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
-                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.1 · White Stasis Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
+                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.2 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
+                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.2 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(isAgyTheme
-                    ? System.Windows.Media.Color.FromRgb(26, 115, 232)
+                    ? System.Windows.Media.Color.FromRgb(37, 99, 235)
                     : System.Windows.Media.Color.FromRgb(253, 224, 71))
             });
             headerStack.Children.Add(new TextBlock
@@ -1654,8 +1754,8 @@ namespace AibaiIIUPet
                 FontSize = 11.5,
                 Margin = new Thickness(0, 4, 0, 0),
                 Foreground = new SolidColorBrush(_cfg.TeaPower > 0
-                    ? (isAgyTheme ? System.Windows.Media.Color.FromRgb(95, 99, 104) : System.Windows.Media.Color.FromRgb(218, 188, 154))
-                    : (isAgyTheme ? System.Windows.Media.Color.FromRgb(217, 48, 37) : System.Windows.Media.Color.FromRgb(248, 113, 113)))
+                    ? (isAgyTheme ? System.Windows.Media.Color.FromRgb(71, 85, 105) : System.Windows.Media.Color.FromRgb(218, 188, 154))
+                    : (isAgyTheme ? System.Windows.Media.Color.FromRgb(220, 38, 38) : System.Windows.Media.Color.FromRgb(248, 113, 113)))
             });
             headerBorder.Child = headerStack;
             stack.Children.Add(headerBorder);
@@ -1891,9 +1991,9 @@ namespace AibaiIIUPet
             if (isAgyTheme)
             {
                 var inputBg = System.Windows.Media.Brushes.White;
-                var inputFg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(32, 33, 36));
-                var inputBorder = new SolidColorBrush(System.Windows.Media.Color.FromRgb(218, 220, 224));
-                var caretBlue = new SolidColorBrush(System.Windows.Media.Color.FromRgb(26, 115, 232));
+                var inputFg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(30, 41, 59));
+                var inputBorder = new SolidColorBrush(System.Windows.Media.Color.FromRgb(199, 214, 242));
+                var caretBlue = new SolidColorBrush(System.Windows.Media.Color.FromRgb(59, 130, 246));
                 foreach (var tb in new TextBox[] { _rootsBox, _apiUrlBox, _apiModelBox })
                 {
                     tb.Background = inputBg;
@@ -1927,11 +2027,13 @@ namespace AibaiIIUPet
                 Content = I18n.T(L, "💾 保存并应用", "💾 Save & Apply"),
                 Width = 132,
                 Height = 34,
-                Background = new SolidColorBrush(isAgyTheme
-                    ? System.Windows.Media.Color.FromRgb(26, 115, 232)
-                    : System.Windows.Media.Color.FromRgb(217, 119, 6)),
+                Background = isAgyTheme
+                    ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 1,
+                        AuroraTheme.Stop(0.0, 37, 99, 235),
+                        AuroraTheme.Stop(1.0, 99, 102, 241))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6)),
                 BorderBrush = new SolidColorBrush(isAgyTheme
-                    ? System.Windows.Media.Color.FromRgb(26, 115, 232)
+                    ? System.Windows.Media.Color.FromRgb(79, 70, 229)
                     : System.Windows.Media.Color.FromRgb(180, 83, 9)),
                 Foreground = System.Windows.Media.Brushes.White,
                 FontWeight = FontWeights.Bold,
@@ -1942,9 +2044,11 @@ namespace AibaiIIUPet
             var closeBtn = new Button { Content = I18n.T(L, "关闭", "Close"), Width = 80, Height = 34, Cursor = Cursors.Hand };
             if (isAgyTheme)
             {
-                closeBtn.Background = System.Windows.Media.Brushes.White;
-                closeBtn.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(60, 64, 67));
-                closeBtn.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(218, 220, 224));
+                closeBtn.Background = AuroraTheme.Grad(0, 0, 0, 1,
+                    AuroraTheme.Stop(0.0, 255, 255, 255),
+                    AuroraTheme.Stop(1.0, 239, 243, 250));
+                closeBtn.Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
+                closeBtn.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(199, 214, 242));
             }
             closeBtn.Click += (s, e) => Close();
             btnPanel.Children.Add(saveBtn);
@@ -2041,15 +2145,19 @@ namespace AibaiIIUPet
                 Content = text,
                 Padding = new Thickness(8, 4, 8, 4),
                 Margin = new Thickness(0, 0, 6, 6),
-                Background = new SolidColorBrush(_isAgyTheme
-                    ? System.Windows.Media.Color.FromRgb(255, 255, 255)
-                    : System.Windows.Media.Color.FromRgb(68, 49, 37)),
+                Background = _isAgyTheme
+                    ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 0, 1,
+                        AuroraTheme.Stop(0.0, 255, 255, 255),
+                        AuroraTheme.Stop(1.0, 236, 243, 255))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromRgb(68, 49, 37)),
                 Foreground = new SolidColorBrush(_isAgyTheme
-                    ? System.Windows.Media.Color.FromRgb(26, 115, 232)
+                    ? System.Windows.Media.Color.FromRgb(37, 99, 235)
                     : System.Windows.Media.Color.FromRgb(253, 224, 71)),
-                BorderBrush = new SolidColorBrush(_isAgyTheme
-                    ? System.Windows.Media.Color.FromRgb(210, 227, 252)
-                    : System.Windows.Media.Color.FromRgb(181, 142, 107)),
+                BorderBrush = _isAgyTheme
+                    ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 1,
+                        AuroraTheme.Stop(0.0, 147, 197, 253),
+                        AuroraTheme.Stop(1.0, 165, 180, 252))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromRgb(181, 142, 107)),
                 BorderThickness = new Thickness(1),
                 Cursor = Cursors.Hand
             };
@@ -2065,7 +2173,7 @@ namespace AibaiIIUPet
                 FontSize = 12.2,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(_isAgyTheme
-                    ? System.Windows.Media.Color.FromRgb(26, 115, 232)
+                    ? System.Windows.Media.Color.FromRgb(37, 99, 235)
                     : System.Windows.Media.Color.FromRgb(253, 224, 71))
             };
         }
@@ -2584,59 +2692,62 @@ namespace AibaiIIUPet
         {
             if (_bubbleBorder == null || _hoverBar == null || _chatInputPanel == null) return;
             bool agy = IsAgyTheme();
-            var font = new System.Windows.Media.FontFamily(agy
-                ? "Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI"
-                : "Microsoft YaHei UI");
+            var font = agy ? AuroraTheme.AgyFont : AuroraTheme.TeaFont;
             this.FontFamily = font;
 
-            var shadow = agy
-                ? new System.Windows.Media.Effects.DropShadowEffect
-                {
-                    Color = System.Windows.Media.Color.FromRgb(60, 64, 67),
-                    BlurRadius = 8,
-                    ShadowDepth = 1,
-                    Opacity = 0.16
-                }
-                : null;
+            var shadow = agy ? AuroraTheme.CardShadow(10, 2, 0.20) : null;
 
-            _bubbleBorder.Background = new SolidColorBrush(agy
-                ? System.Windows.Media.Color.FromArgb(248, 255, 255, 255)
-                : System.Windows.Media.Color.FromArgb(245, 42, 31, 24));
-            _bubbleBorder.BorderBrush = new SolidColorBrush(agy
-                ? System.Windows.Media.Color.FromRgb(210, 227, 252)
-                : System.Windows.Media.Color.FromRgb(218, 188, 154));
+            _bubbleBorder.Background = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 1,
+                    AuroraTheme.Stop(0.0, 248, 255, 255, 255),
+                    AuroraTheme.Stop(0.55, 248, 242, 247, 255),
+                    AuroraTheme.Stop(1.0, 248, 243, 238, 255))
+                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(245, 42, 31, 24));
+            _bubbleBorder.BorderBrush = agy
+                ? AuroraTheme.PrismBorderBrush()
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(218, 188, 154));
+            _bubbleBorder.BorderThickness = new Thickness(agy ? 2.0 : 1.8);
             _bubbleBorder.Effect = shadow;
             if (_bubbleTitleText != null)
             {
                 _bubbleTitleText.Foreground = new SolidColorBrush(agy
-                    ? System.Windows.Media.Color.FromRgb(26, 115, 232)
+                    ? System.Windows.Media.Color.FromRgb(37, 99, 235)
                     : System.Windows.Media.Color.FromRgb(253, 224, 71));
                 _bubbleTitleText.FontFamily = font;
             }
             if (_bubbleBodyText != null)
             {
                 _bubbleBodyText.Foreground = new SolidColorBrush(agy
-                    ? System.Windows.Media.Color.FromRgb(32, 33, 36)
+                    ? System.Windows.Media.Color.FromRgb(30, 41, 59)
                     : System.Windows.Media.Color.FromRgb(243, 226, 204));
                 _bubbleBodyText.FontFamily = font;
             }
 
-            _hoverBar.Background = new SolidColorBrush(agy
-                ? System.Windows.Media.Color.FromArgb(248, 255, 255, 255)
-                : System.Windows.Media.Color.FromArgb(244, 42, 31, 24));
-            _hoverBar.BorderBrush = new SolidColorBrush(agy
-                ? System.Windows.Media.Color.FromRgb(210, 227, 252)
-                : System.Windows.Media.Color.FromRgb(181, 142, 107));
+            _hoverBar.Background = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 0,
+                    AuroraTheme.Stop(0.0, 248, 250, 252, 255),
+                    AuroraTheme.Stop(0.5, 248, 241, 246, 255),
+                    AuroraTheme.Stop(1.0, 248, 246, 242, 255))
+                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(244, 42, 31, 24));
+            _hoverBar.BorderBrush = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 0,
+                    AuroraTheme.Stop(0.0, 96, 165, 250),
+                    AuroraTheme.Stop(0.5, 129, 140, 248),
+                    AuroraTheme.Stop(1.0, 52, 211, 153))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(181, 142, 107));
+            _hoverBar.BorderThickness = new Thickness(agy ? 1.6 : 1.5);
             _hoverBar.Effect = shadow;
 
-            var btnBg = new SolidColorBrush(agy
-                ? System.Windows.Media.Color.FromRgb(241, 243, 244)
-                : System.Windows.Media.Color.FromRgb(68, 49, 37));
+            System.Windows.Media.Brush btnBg = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 0, 1,
+                    AuroraTheme.Stop(0.0, 255, 255, 255),
+                    AuroraTheme.Stop(1.0, 235, 242, 254))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(68, 49, 37));
             var btnFg = new SolidColorBrush(agy
-                ? System.Windows.Media.Color.FromRgb(32, 33, 36)
+                ? System.Windows.Media.Color.FromRgb(30, 41, 59)
                 : System.Windows.Media.Color.FromRgb(243, 226, 204));
             var btnBd = new SolidColorBrush(agy
-                ? System.Windows.Media.Color.FromRgb(218, 220, 224)
+                ? System.Windows.Media.Color.FromRgb(191, 210, 244)
                 : System.Windows.Media.Color.FromRgb(140, 104, 73));
             foreach (var btn in new Button[] { _screenBtn, _chatBtn, _exploreBtn, _teaBtn, _poseBtn, _pomoBtn, _settingsBtn })
             {
@@ -2647,34 +2758,42 @@ namespace AibaiIIUPet
                 btn.FontFamily = font;
             }
 
-            _chatInputPanel.Background = new SolidColorBrush(agy
-                ? System.Windows.Media.Color.FromArgb(250, 255, 255, 255)
-                : System.Windows.Media.Color.FromArgb(246, 42, 31, 24));
-            _chatInputPanel.BorderBrush = new SolidColorBrush(agy
-                ? System.Windows.Media.Color.FromRgb(66, 133, 244)
-                : System.Windows.Media.Color.FromRgb(56, 189, 248));
+            _chatInputPanel.Background = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 0,
+                    AuroraTheme.Stop(0.0, 250, 255, 255, 255),
+                    AuroraTheme.Stop(1.0, 250, 242, 247, 255))
+                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(246, 42, 31, 24));
+            _chatInputPanel.BorderBrush = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 0,
+                    AuroraTheme.Stop(0.0, 56, 189, 248),
+                    AuroraTheme.Stop(0.5, 99, 102, 241),
+                    AuroraTheme.Stop(1.0, 168, 85, 247))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(56, 189, 248));
+            _chatInputPanel.BorderThickness = new Thickness(agy ? 1.6 : 1.5);
             _chatInputPanel.Effect = shadow;
 
             if (_chatInputBox != null)
             {
                 _chatInputBox.Background = new SolidColorBrush(agy
-                    ? System.Windows.Media.Color.FromRgb(241, 243, 244)
+                    ? System.Windows.Media.Color.FromRgb(241, 245, 253)
                     : System.Windows.Media.Color.FromRgb(62, 45, 34));
                 _chatInputBox.Foreground = new SolidColorBrush(agy
-                    ? System.Windows.Media.Color.FromRgb(32, 33, 36)
+                    ? System.Windows.Media.Color.FromRgb(30, 41, 59)
                     : System.Windows.Media.Color.FromRgb(243, 226, 204));
                 _chatInputBox.CaretBrush = new SolidColorBrush(agy
-                    ? System.Windows.Media.Color.FromRgb(26, 115, 232)
+                    ? System.Windows.Media.Color.FromRgb(59, 130, 246)
                     : System.Windows.Media.Color.FromRgb(243, 226, 204));
                 _chatInputBox.FontFamily = font;
             }
             if (_sendBtn != null)
             {
-                _sendBtn.Background = new SolidColorBrush(agy
-                    ? System.Windows.Media.Color.FromRgb(26, 115, 232)
-                    : System.Windows.Media.Color.FromRgb(217, 119, 6));
+                _sendBtn.Background = agy
+                    ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 1,
+                        AuroraTheme.Stop(0.0, 59, 130, 246),
+                        AuroraTheme.Stop(1.0, 99, 102, 241))
+                    : new SolidColorBrush(System.Windows.Media.Color.FromRgb(217, 119, 6));
                 _sendBtn.BorderBrush = new SolidColorBrush(agy
-                    ? System.Windows.Media.Color.FromRgb(26, 115, 232)
+                    ? System.Windows.Media.Color.FromRgb(79, 70, 229)
                     : System.Windows.Media.Color.FromRgb(217, 119, 6));
                 _sendBtn.Foreground = System.Windows.Media.Brushes.White;
                 _sendBtn.FontFamily = font;
@@ -3164,7 +3283,7 @@ namespace AibaiIIUPet
                 _teaBtn.Content = "☕" + _config.TeaPower;
                 _teaBtn.Foreground = new SolidColorBrush(_config.TeaPower <= 20
                     ? (agy ? System.Windows.Media.Color.FromRgb(217, 119, 6) : System.Windows.Media.Color.FromRgb(253, 186, 116))
-                    : (agy ? System.Windows.Media.Color.FromRgb(32, 33, 36) : System.Windows.Media.Color.FromRgb(243, 226, 204)));
+                    : (agy ? System.Windows.Media.Color.FromRgb(30, 41, 59) : System.Windows.Media.Color.FromRgb(243, 226, 204)));
             }
         }
 
@@ -3517,9 +3636,7 @@ namespace AibaiIIUPet
         {
             var menu = new ContextMenu
             {
-                FontFamily = new System.Windows.Media.FontFamily(IsAgyTheme()
-                    ? "Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI"
-                    : "Microsoft YaHei UI")
+                FontFamily = IsAgyTheme() ? AuroraTheme.AgyFont : AuroraTheme.TeaFont
             };
             AddMenuItem(menu, T("👀 立即看屏锐评", "👀 Screen Vision Roast"), (s, e) => TriggerScreenRoast());
             AddMenuItem(menu, T("🧣 切换冬夏穿搭 (毛线帽围脖 / 墨镜)", "🧣 Cycle Seasonal Outfit (Hat / Shades)"), (s, e) => CycleSeasonOutfit());
@@ -3727,7 +3844,7 @@ namespace AibaiIIUPet
                     {
                         ok = true,
                         running = true,
-                        version = "1.0.1",
+                        version = "1.0.2",
                         petName = _config.PetName,
                         activeSkin = _config.ActiveSkin,
                         language = _config.Language,
@@ -3874,6 +3991,7 @@ namespace AibaiIIUPet
                         else if (act == "skin" && !string.IsNullOrWhiteSpace(val))
                         {
                             _config.ActiveSkin = val;
+                            RefreshUiLanguage();
                             SaveConfig();
                             RedrawPixelSprite(0.0);
                         }

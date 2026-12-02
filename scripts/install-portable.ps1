@@ -13,7 +13,7 @@ $EnvName    = (Split-Path -Leaf $PetRoot) + "_Env"
 $EnvRoot    = Join-Path $BaseDir $EnvName
 
 Write-Host "=================================================================" -ForegroundColor Cyan
-Write-Host "  Antigravity_DesktopPet v1.0.1 - Portable Setup / 便携一键安装" -ForegroundColor Cyan
+Write-Host "  Antigravity_DesktopPet v1.0.2 - Portable Setup / 便携一键安装" -ForegroundColor Cyan
 Write-Host "=================================================================" -ForegroundColor Cyan
 Write-Host "Install Root / 安装目录: $PetRoot" -ForegroundColor Gray
 Write-Host "Data Env     / 数据环境: $EnvRoot" -ForegroundColor Gray

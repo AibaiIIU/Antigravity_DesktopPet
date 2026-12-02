@@ -2,6 +2,12 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
+## [1.0.2] - 2026-12-02
+
+### Improved / 优化
+- **Pearlescent Aurora Stasis Pod Multi-Tone Shading**: Upgraded the Antigravity stasis capsule pixel palette (`AibaiSpriteRenderer`) from flat white to a sculpted 5-step analogous pearlescent ramp (twilight sapphire outline, glacier periwinkle bevel shadow, cloud porcelain midtone, luminous pearl-ice highlight, and pure-white specular rim) plus iridescent cyan-periwinkle-orchid-mint trim strips along the cap seam and base rim.
+- **Prism-Gradient Outer Borders & Layered UI Surfaces**: Upgraded the Antigravity UI (`AuroraTheme`) with pearl-lavender diagonal/horizontal gradient fills and colorful prism-aurora outer borders (`#38BDF8 -> #6366F1 -> #A855F7 -> #34D399`) across the speech bubble, hover quick action bar & buttons, inline chat input box & Send button, and the Control Panel (status header card, window surface, buttons, and inputs). Added live theme refresh when switching skins via HTTP `/control`.
+
 ## [1.0.1] - 2026-12-02
 
 ### Improved / 优化

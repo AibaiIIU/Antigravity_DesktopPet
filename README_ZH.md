@@ -1,4 +1,4 @@
-# 🚀 Antigravity_DesktopPet (v1.0.1)
+# 🚀 Antigravity_DesktopPet (v1.0.2)
 
 **[English](README.md) | [简体中文](README_ZH.md)**
 
@@ -8,10 +8,10 @@
 
 ---
 
-## ✨ v1.0.1 核心特性
+## ✨ v1.0.2 核心特性
 
-1. **全新 Antigravity 官方拱门 Logo 主形象（纯白统一界面主题 + 双主题与专属动作隔离）**
-   - **`Antigravity` 默认主形象（纯白科技休眠舱 + 纯白主题 UI）**：参考 **Antigravity CLI / IDE 四色悬浮拱门 Logo** 绘制，搭载独立**纯白珠光休眠舱**，并将上方的**消息气泡栏**、下方**鼠标悬停快捷操作栏**、**内联聊天输入栏**及**控制台背景、按键与现代无衬线字体**全部统一为 Antigravity 洁净纯白主题，使用**☕ 现磨咖啡 & 额度值**作为能量体系。
+1. **全新 Antigravity 官方拱门 Logo 主形象（珠光极光白多色渐层休眠舱 + 虹彩边框 UI）**
+   - **`Antigravity` 默认主形象（珠光极光舱 + 渐层渐变 UI）**：参考 **Antigravity CLI / IDE 四色悬浮拱门 Logo** 绘制，搭载**五阶近似云瓷/冰蓝/珠光白立体阴影休眠舱**与顶底**虹彩渐层镶边**，配套上方的**珠光渐变 + 四色棱镜描边消息气泡**、**极光渐层悬停快捷操作栏**、**聊天框**及**珠光极光控制台界面与现代字体**，使用**☕ 现磨咖啡 & 额度值**作为能量体系。
    - **`classic_dango` 经典琥珀小团子（复古暖茶棕舱）**：可在设置中随时切换回复古暖茶棕色休眠舱（保留 **🍵 热茶 & 茶力值** 体系），并**完整保留其原有的「🔬 示波器 + 光学透镜光路调试」专属工程动作**，与 Antigravity 形象彻底区分。
    - **7 大实时联动动作姿态**：
      - `Idle` 待机自娱自乐（喝咖啡/品茗、拧魔方、涮小火锅、戴耳机听歌、搓复古掌机）+ 可选屏幕自由漫游。
@@ -51,7 +51,7 @@
 ## ⚡ 快速开始 (Windows 10 / 11)
 
 ### 方式一：一键便携安装并自动关联 Antigravity 插件（推荐）
-1. 下载解压 Release 压缩包 `Antigravity_DesktopPet_v1.0.1_Windows.zip` 或克隆本仓库。
+1. 下载解压 Release 压缩包 `Antigravity_DesktopPet_v1.0.2_Windows.zip` 或克隆本仓库。
 2. 在项目根目录执行 PowerShell 安装命令：
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\install-portable.ps1"
