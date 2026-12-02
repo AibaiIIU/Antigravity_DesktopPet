@@ -2,6 +2,12 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
+## [1.0.1] - 2026-12-02
+
+### Improved / 优化
+- **Unified Antigravity White UI Theme & Typography**: Unified the clean light/white Antigravity theme across all floating surfaces when using the `antigravity` (or custom) skin — including the **speech bubble** (pearl white `#F8FFFFFF` card, Google Blue `#1A73E8` title, slate `#202124` body, soft shadow), **hover quick action bar** & buttons (`#F1F3F4` surface, `#DADCE0` border), **inline chat input bar** (white shell, Google Blue border & Send button), **context menu font**, and the **Control Panel** (`#F8F9FA` background, white header card, light textboxes, Google Blue accent labels & Save button, and `Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI` typography).
+- **Live Skin-Switch Preview in Control Panel**: Switching between `Antigravity` and `Classic Dango` in Settings dynamically previews either the pure-white Antigravity Control Panel or the original retro warm-tea dark brown Control Panel without losing the classic theme for `classic_dango`.
+
 ## [1.0.0] - 2026-12-01
 
 ### Added / 新增

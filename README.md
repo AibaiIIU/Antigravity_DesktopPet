@@ -1,4 +1,4 @@
-# 🚀 Antigravity_DesktopPet (v1.0.0)
+# 🚀 Antigravity_DesktopPet (v1.0.1)
 
 **[English](README.md) | [简体中文](README_ZH.md)**
 
@@ -8,10 +8,10 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 
 ---
 
-## ✨ Key Features (v1.0.0)
+## ✨ Key Features (v1.0.1)
 
 1. **Official Antigravity Logo Skin & Separate Theme Worlds**
-   - **`Antigravity` Default Skin (Pure-White Stasis Pod)**: Inspired by the **Antigravity CLI / IDE 4-color levitating arch** inside a sleek white pearl stasis capsule, powered by **☕ Coffee** & **Quota Energy**.
+   - **`Antigravity` Default Skin (Pure-White UI & Stasis Pod)**: Inspired by the **Antigravity CLI / IDE 4-color levitating arch** inside a sleek white pearl stasis capsule, featuring a unified clean **light/white UI & typography** across the speech bubble, hover quick bar, inline chat box, and Control Panel, powered by **☕ Coffee** & **Quota Energy**.
    - **`Classic Amber Dango` Skin (Warm-Tea Brown Pod)**: Switchable anytime in Settings — retro brown pod powered by **🍵 Warm Tea** & **Tea Energy**, while keeping its original exclusive **🔬 Oscilloscope & Zemax Optical Lens Lab** engineering pose!
    - **7 Reactive States**:
      - `Idle` — Rotating mini-activities (sipping coffee/tea, solving a Rubik's cube, cyber hotpot, headphones music, retro handheld) + optional desktop roaming.
@@ -54,7 +54,7 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 ## ⚡ Quick Start (Windows 10 / 11)
 
 ### Option A: One-Click Portable Install (Recommended for Antigravity IDE/CLI Integration)
-1. Download and unzip the latest release package (`Antigravity_DesktopPet_v1.0.0_Windows.zip`), or clone this repository.
+1. Download and unzip the latest release package (`Antigravity_DesktopPet_v1.0.1_Windows.zip`), or clone this repository.
 2. Run in PowerShell:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\install-portable.ps1"

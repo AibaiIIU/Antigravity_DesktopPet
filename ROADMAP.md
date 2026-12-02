@@ -4,14 +4,23 @@
 
 ```mermaid
 flowchart LR
-    V10["v1.0.0 Current\nAntigravity Logo + White Pod\nCoffee Quota · Local PNG Skins\nEN/ZH · Click-Through · Center Panel"] --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
+    V10["v1.0.0 Release\nAntigravity Logo + White Pod\nCoffee Quota · Local PNG Skins\nEN/ZH · Click-Through · Center Panel"] --> V101["v1.0.1 Current\nUnified Antigravity White Theme\nSpeech Bubble · Hover Bar · Chat Box\nControl Panel & Modern Typography"]
+    V101 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
     V11 --> V12["v1.2.0 Planned\nGIF / APNG Animated Skins\nCozy Sound Effects (SFX)\nSwitchable Bubble Themes"]
     V12 --> V13["v1.3.0 Future\nPer-Monitor Mixed-DPI Polish\nCommunity Webhooks & Tool Cards\nMCP Extension API"]
 ```
 
 ---
 
-## ✅ v1.0.0 — Initial Public Release (Current)
+## ✅ v1.0.1 — Unified Antigravity White UI Theme (Current)
+
+Polished the full Antigravity visual experience so every floating widget and settings window matches the white stasis pod:
+
+- **Unified Light/White Surfaces & Typography**: Updated speech bubbles (`#F8FFFFFF` + Google Blue titles + soft card shadow), hover quick action bar (`#F1F3F4` controls), inline chat input box, context menu, and Control Panel (`#F8F9FA` + white header card + crisp `Segoe UI Variable Text, Segoe UI, Microsoft YaHei UI` font stack) to match the Antigravity white identity while preserving the retro warm-tea theme on `classic_dango` with live preview switching.
+
+---
+
+## ✅ v1.0.0 — Initial Public Release
 
 All priority desktop UX fixes, Antigravity visual identity, local custom skin upload, and bilingual capabilities shipped together in **v1.0.0**:
 
