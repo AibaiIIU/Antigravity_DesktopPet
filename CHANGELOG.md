@@ -2,6 +2,12 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
+## [1.0.3] - 2026-12-02
+
+### Improved / 优化
+- **Updated Antigravity Model List & Thinking Effort Controls (Antigravity Channel Only)**: Updated the Control Panel model catalog to match live Antigravity CLI models (`Gemini 4 Hydrogen`, `Gemini 4 Neon`, `Gemini 4 Carbon`, `Claude Sonnet 5.5`, `Claude Opus 5.5`, and `Orchestrator Neon/Argon/Carbon`) and added a dedicated **Thinking Effort** (`Low / Medium / High / XHigh`) selector beside each scenario (`2.1 Vision`, `2.2 Chat`, `2.3 Explore & /compact`). *External OpenAI-compatible API settings in Section 6 remain unchanged.*
+- **Low Thinking Defaults & Bridge Upgrades**: Defaulted Vision (`gemini-4-hydrogen-low`), Chat (`gemini-4-neon-low`), and Explore (`gemini-4-neon-low`) to `Low` thinking effort for snappy replies and lower quota burn; updated `agy-ai-bridge.mjs` with legacy model migration (`gemini-4-hydrogen-tiered-high` / `gemini-4-argon-high` -> `Low`), `Effort`-aware reply badges (e.g., `[Hydrogen·Low]`, `[Neon·Low]`), and `xhigh` clamping (`Carbon / Claude 5.5` cap at `High`, `Orchestrator` disables custom effort).
+
 ## [1.0.2] - 2026-12-02
 
 ### Improved / 优化

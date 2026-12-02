@@ -277,19 +277,42 @@ function extractReplyFromTranscript(appDataDir, convId) {
   return '';
 }
 
+function normalizeAgyModel(modelId, fallback = 'gemini-4-hydrogen-low') {
+  const raw = String(modelId || '').trim();
+  if (!raw) return fallback;
+  const lower = raw.toLowerCase();
+  if (lower === 'flash' || lower === 'gemini-4-hydrogen-tiered-high') return 'gemini-4-hydrogen-low';
+  if (lower === 'flash_lite') return 'gemini-4-neon-low';
+  if (lower === 'pro' || lower === 'gemini-4-argon-high') return 'gemini-4-neon-low';
+  if (lower.startsWith('gemini-4-hydrogen-tiered-')) return raw.replace(/gemini-4-hydrogen-tiered-/i, 'gemini-4-hydrogen-');
+  return raw;
+}
+
 function shortModelBadge(modelId) {
-  const m = String(modelId || '').toLowerCase();
-  if (m.includes('hydrogen')) return 'Hydrogen';
-  if (m.includes('neon') || m === 'flash_lite') return 'Neon';
-  if (m.includes('argon')) return 'Argon';
-  if (m.includes('carbon')) return 'Carbon';
-  if (m.includes('opus')) return 'Opus 5.5';
-  if (m.includes('2.5-flash')) return '2.5-Flash';
-  return modelId || 'Hydrogen';
+  const norm = normalizeAgyModel(modelId);
+  const m = norm.toLowerCase();
+  if (m === 'gemini-pro-orchestrator-neon') return 'Orch·Neon';
+  if (m === 'gemini-pro-orchestrator-argon') return 'Orch·Argon';
+  if (m === 'gemini-pro-orchestrator') return 'Orch·Carbon';
+
+  let name = norm;
+  if (m.includes('hydrogen')) name = 'Hydrogen';
+  else if (m.includes('neon') || m === 'flash_lite') name = 'Neon';
+  else if (m.includes('carbon')) name = 'Carbon';
+  else if (m.includes('sonnet')) name = 'Sonnet 5.5';
+  else if (m.includes('opus')) name = 'Opus 5.5';
+  else if (m.includes('argon')) name = 'Argon';
+  else if (m.includes('2.5-flash')) name = '2.5-Flash';
+
+  if (m.endsWith('-xhigh')) return `${name}·XHigh`;
+  if (m.endsWith('-high')) return `${name}·High`;
+  if (m.endsWith('-medium')) return `${name}·Med`;
+  if (m.endsWith('-low')) return `${name}·Low`;
+  return name || 'Hydrogen·Low';
 }
 
 async function runEphemeralAgentTurn(auth, title, modelTier, promptText, timeoutMs = 42000, cleanupMode = 'archive') {
-  const resolvedModel = modelTier || 'gemini-4-hydrogen-tiered-high';
+  const resolvedModel = normalizeAgyModel(modelTier, 'gemini-4-hydrogen-low');
   const created = await callLsApi(auth.address, auth.csrfToken, 'CreateConversation', {
     title,
     model: resolvedModel,
@@ -458,7 +481,7 @@ ${oldNotebook || '（空——这是你第一次建立自己的资料圈手账�
 3. 在 <BUBBLE_REPLY>...</BUBBLE_REPLY> 标签内用 1~2 句简短可爱的中文（60字以内）向主人汇报你刚去翻了哪些文件夹、自己新整理出了什么有趣发现！
 注意：不要调用命令执行工具，只做读取探索并输出上述两个标签。`;
 
-  const exploreModel = reqObj.exploreModel || reqObj.agyModelTier || 'gemini-4-neon-high';
+  const exploreModel = normalizeAgyModel(reqObj.exploreModel || reqObj.agyModelTier, 'gemini-4-neon-low');
   const rawReply = await runEphemeralAgentTurn(
     auth,
     en ? '🧭 Desktop Pet Explore Workspace' : '🧭 桌宠自主探索资料圈',
@@ -534,7 +557,7 @@ ${curNotebook ? curNotebook.slice(0, 1500) : '（无）'}
 
 请将压缩后的核心上下文摘要包裹在 <COMPACT_SUMMARY>...</COMPACT_SUMMARY> 标签内输出。如果对话中还透露了值得长期补充进资料圈手账的新事实，可额外输出更新后的完整 <NOTEBOOK_UPDATE>...</NOTEBOOK_UPDATE>（若无需更新手账则省略该标签）。无需调用任何工具。`;
 
-  const compactModel = reqObj.exploreModel || reqObj.agyModelTier || 'gemini-4-neon-high';
+  const compactModel = normalizeAgyModel(reqObj.exploreModel || reqObj.agyModelTier, 'gemini-4-neon-low');
   const raw = await runEphemeralAgentTurn(
     auth,
     en ? '🗜️ Pet /compact Memory' : '🗜️ 桌宠 /compact 压缩上下文',
@@ -623,8 +646,8 @@ ${radarBrief}
 请结合你的连续上下文记忆（如有需要可先自由调用 read_file 查阅相关文件，有新收获可输出 <NOTEBOOK_UPDATE>...</NOTEBOOK_UPDATE>），在 <BUBBLE_REPLY>...</BUBBLE_REPLY> 标签内用简短亲切的中文（90字以内）回答用户。不要调用命令工具。`);
 
   const chosenModel = isRoast
-    ? (reqObj.visionModel || reqObj.agyModelTier || 'gemini-4-hydrogen-tiered-high')
-    : (reqObj.chatModel || reqObj.agyModelTier || 'gemini-4-argon-high');
+    ? normalizeAgyModel(reqObj.visionModel || reqObj.agyModelTier, 'gemini-4-hydrogen-low')
+    : normalizeAgyModel(reqObj.chatModel || reqObj.agyModelTier, 'gemini-4-neon-low');
 
   const rawReply = await runEphemeralAgentTurn(
     auth,

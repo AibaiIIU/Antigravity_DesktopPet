@@ -5,15 +5,25 @@
 ```mermaid
 flowchart LR
     V10["v1.0.0 Release\nAntigravity Logo + White Pod\nCoffee Quota · Local PNG Skins\nEN/ZH · Click-Through · Center Panel"] --> V101["v1.0.1 Release\nUnified Antigravity White Theme\nSpeech Bubble · Hover Bar · Chat Box\nControl Panel & Modern Typography"]
-    V101 --> V102["v1.0.2 Current\nPearlescent Aurora Multi-Tone Pod\nIridescent Cap & Base Trim Strips\nPrism-Gradient Outer UI Borders"]
-    V102 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
+    V101 --> V102["v1.0.2 Release\nPearlescent Aurora Multi-Tone Pod\nIridescent Cap & Base Trim Strips\nPrism-Gradient Outer UI Borders"]
+    V102 --> V103["v1.0.3 Current\nUpdated Antigravity Model List\nPer-Scenario Thinking Effort Picker\nVision & Chat Default to Low"]
+    V103 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
     V11 --> V12["v1.2.0 Planned\nGIF / APNG Animated Skins\nCozy Sound Effects (SFX)\nSwitchable Bubble Themes"]
     V12 --> V13["v1.3.0 Future\nPer-Monitor Mixed-DPI Polish\nCommunity Webhooks & Tool Cards\nMCP Extension API"]
 ```
 
 ---
 
-## ✅ v1.0.2 — Pearlescent Aurora Pod & Prism-Gradient UI (Current)
+## ✅ v1.0.3 — Updated Antigravity Models & Low Thinking Defaults (Current)
+
+Refined Antigravity-channel model selection for better speed, quota efficiency, and alignment with live `agy models`:
+
+- **Latest Antigravity Model Families & Effort Selector**: Updated the picker to `Gemini 4 Hydrogen`, `Gemini 4 Neon`, `Gemini 4 Carbon`, `Claude Sonnet 5.5`, `Claude Opus 5.5`, and `Orchestrator` tiers, adding a dedicated **Thinking Effort (`Low / Medium / High / XHigh`)** dropdown per scenario (automatically clamped for `Carbon / Claude 5.5` and locked for fixed `Orchestrator` models).
+- **Low Thinking Defaults**: Defaulted Vision (`gemini-4-hydrogen-low`), Chat (`gemini-4-neon-low`), and Explore (`gemini-4-neon-low`) to `Low` thinking effort without changing Section 6 External OpenAI-compatible API settings.
+
+---
+
+## ✅ v1.0.2 — Pearlescent Aurora Pod & Prism-Gradient UI
 
 Elevated the Antigravity visual identity from flat white into an expressive **Pearlescent Aurora** multi-tone aesthetic:
 

@@ -5,15 +5,25 @@
 ```mermaid
 flowchart LR
     V10["v1.0.0 首发正式版\nAntigravity 形象 + 纯白悬浮舱\n咖啡额度 · 本地 PNG 形象上传\n中英双语 · 点击穿透 · 居中控制台"] --> V101["v1.0.1 正式版\nAntigravity 纯白主题全界面统一\n消息气泡 · 悬停操作栏 · 聊天框\n控制台背景配色与字体统一"]
-    V101 --> V102["v1.0.2 当前正式版\n珠光极光白五阶立体休眠舱\n顶底虹彩渐层镶边条\n全套 UI 彩色棱镜外框与渐层背景"]
-    V102 --> V11["v1.1.0 下一版本\n网络共享形象商店\n画廊预览 · SHA-256 一键下载\n创作者分享打包工具"]
+    V101 --> V102["v1.0.2 正式版\n珠光极光白五阶立体休眠舱\n顶底虹彩渐层镶边条\n全套 UI 彩色棱镜外框与渐层背景"]
+    V102 --> V103["v1.0.3 当前正式版\n更新 Antigravity 最新模型列表\n分场景独立思考程度选择器\n看图与聊天默认 Low 低思考"]
+    V103 --> V11["v1.1.0 下一版本\n网络共享形象商店\n画廊预览 · SHA-256 一键下载\n创作者分享打包工具"]
     V11 --> V12["v1.2.0 规划中\nGIF / APNG 动态形象支持\n轻量化交互音效包\n气泡主题皮肤切换"]
     V12 --> V13["v1.3.0 远期规划\n多显示器混合 DPI 漫游\n自定义 Webhook 状态触发\n第三方 MCP 扩展支持"]
 ```
 
 ---
 
-## ✅ v1.0.2 — 珠光极光白立体休眠舱与棱镜渐变 UI（当前版本）
+## ✅ v1.0.3 — Antigravity 最新模型列表与低思考优化（当前版本）
+
+仅针对 **Antigravity 本地模型通道** 完成模型目录升级与思考力度精细化控制（保留第 6 节第三方外接 API 原样不变）：
+
+- **最新 Antigravity 模型家族 & 思考程度下拉选择**：同步实机 `agy models` 目录（`Gemini 4 Hydrogen`、`Gemini 4 Neon`、`Gemini 4 Carbon`、`Claude Sonnet 5.5`、`Claude Opus 5.5` 及 `Orchestrator` 系列），在看屏/聊天/探索三项旁新增独立 **思考程度 (`Low / Medium / High / XHigh`)** 选择框，并对 `Carbon / Claude 5.5` 上限与固定档 `Orchestrator` 自动限位防错。
+- **看图与聊天默认 `Low` 低思考**：将看屏识图 (`gemini-4-hydrogen-low`) 与桌面聊天 (`gemini-4-neon-low`) 默认设为更快速省额的 `Low` 思考模式，旧配置 `tiered-high / argon-high` 自动平滑迁移，气泡角标同步展示 `[Hydrogen·Low]` / `[Neon·Low]`。
+
+---
+
+## ✅ v1.0.2 — 珠光极光白立体休眠舱与棱镜渐变 UI
 
 在 `v1.0.1` 基础上大幅提升 Antigravity 主题的色彩层次与艺术精致度（延续 `classic_dango` 丰富的近似色立体搭配灵感）：
 

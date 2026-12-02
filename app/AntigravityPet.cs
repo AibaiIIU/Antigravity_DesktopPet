@@ -78,10 +78,10 @@ namespace AibaiIIUPet
             BubbleMode = "always";
             BubbleStaySeconds = 50;
             RoastEngine = "agy_local";
-            AgyModelTier = "gemini-4-hydrogen-tiered-high";
-            VisionModel = "gemini-4-hydrogen-tiered-high";
-            ChatModel = "gemini-4-argon-high";
-            ExploreModel = "gemini-4-neon-high";
+            AgyModelTier = "gemini-4-hydrogen-low";
+            VisionModel = "gemini-4-hydrogen-low";
+            ChatModel = "gemini-4-neon-low";
+            ExploreModel = "gemini-4-neon-low";
             AutoRoastIntervalMin = 15;
             CompactThreshold = 6;
             KnowledgeRoots = new List<string>
@@ -1610,8 +1610,11 @@ namespace AibaiIIUPet
         private ComboBox _skinBox;
         private ComboBox _roastEngineBox;
         private ComboBox _visionModelBox;
+        private ComboBox _visionEffortBox;
         private ComboBox _chatModelBox;
+        private ComboBox _chatEffortBox;
         private ComboBox _exploreModelBox;
+        private ComboBox _exploreEffortBox;
         private ComboBox _autoRoastBox;
         private ComboBox _compactThresholdBox;
         private ComboBox _bubbleStayBox;
@@ -1730,8 +1733,8 @@ namespace AibaiIIUPet
             headerStack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.2 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
-                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.2 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
+                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.3 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
+                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.3 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(isAgyTheme
@@ -1874,17 +1877,14 @@ namespace AibaiIIUPet
             SelectComboByTag(_roastEngineBox, _cfg.RoastEngine ?? "agy_local");
             stack.Children.Add(_roastEngineBox);
 
-            stack.Children.Add(MakeLabel(I18n.T(L, "2.1 👀 看屏识图锐评 使用的模型（可下拉或输入模型 ID）", "2.1 👀 Screen Vision Roast Model (Dropdown or Custom ID)")));
-            _visionModelBox = CreateAgyModelComboBox(_cfg.VisionModel, "gemini-4-hydrogen-tiered-high", L);
-            stack.Children.Add(_visionModelBox);
+            stack.Children.Add(MakeLabel(I18n.T(L, "2.1 👀 看屏识图锐评 Antigravity 模型 & 思考程度（默认 Low 足够日常识图）", "2.1 👀 Screen Vision Antigravity Model & Thinking Effort")));
+            stack.Children.Add(BuildAgyModelRow(_cfg.VisionModel, "gemini-4-hydrogen-low", L, out _visionModelBox, out _visionEffortBox));
 
-            stack.Children.Add(MakeLabel(I18n.T(L, "2.2 💬 桌面聊天问答 使用的模型", "2.2 💬 Desktop Chat Model")));
-            _chatModelBox = CreateAgyModelComboBox(_cfg.ChatModel, "gemini-4-argon-high", L);
-            stack.Children.Add(_chatModelBox);
+            stack.Children.Add(MakeLabel(I18n.T(L, "2.2 💬 桌面聊天问答 Antigravity 模型 & 思考程度（默认 Low 省额快速）", "2.2 💬 Desktop Chat Antigravity Model & Thinking Effort")));
+            stack.Children.Add(BuildAgyModelRow(_cfg.ChatModel, "gemini-4-neon-low", L, out _chatModelBox, out _chatEffortBox));
 
-            stack.Children.Add(MakeLabel(I18n.T(L, "2.3 🧭 探索资料圈 & /compact 压缩 使用的模型", "2.3 🧭 Workspace Explore & /compact Model")));
-            _exploreModelBox = CreateAgyModelComboBox(_cfg.ExploreModel, "gemini-4-neon-high", L);
-            stack.Children.Add(_exploreModelBox);
+            stack.Children.Add(MakeLabel(I18n.T(L, "2.3 🧭 探索资料圈 & /compact 压缩 Antigravity 模型 & 思考程度", "2.3 🧭 Explore & /compact Antigravity Model & Thinking Effort")));
+            stack.Children.Add(BuildAgyModelRow(_cfg.ExploreModel, "gemini-4-neon-low", L, out _exploreModelBox, out _exploreEffortBox));
 
             stack.Children.Add(MakeLabel(I18n.T(L, "2.4 后台临时会话清理方式（归档可消除 unavailable 弹窗）", "2.4 Ephemeral Session Cleanup Mode")));
             _cleanupModeBox = new ComboBox { Margin = new Thickness(0, 4, 0, 10), Padding = new Thickness(5) };
@@ -2005,7 +2005,7 @@ namespace AibaiIIUPet
                 _apiKeyBox.Foreground = inputFg;
                 _apiKeyBox.BorderBrush = inputBorder;
                 _apiKeyBox.CaretBrush = caretBlue;
-                foreach (var cb in new ComboBox[] { _langBox, _skinBox, _modeLockBox, _outfitBox, _roastEngineBox, _visionModelBox, _chatModelBox, _exploreModelBox, _cleanupModeBox, _autoRoastBox, _compactThresholdBox, _bubbleStayBox })
+                foreach (var cb in new ComboBox[] { _langBox, _skinBox, _modeLockBox, _outfitBox, _roastEngineBox, _visionModelBox, _visionEffortBox, _chatModelBox, _chatEffortBox, _exploreModelBox, _exploreEffortBox, _cleanupModeBox, _autoRoastBox, _compactThresholdBox, _bubbleStayBox })
                 {
                     if (cb != null)
                     {
@@ -2191,29 +2191,140 @@ namespace AibaiIIUPet
             if (box.Items.Count > 0) box.SelectedIndex = 0;
         }
 
-        private static ComboBox CreateAgyModelComboBox(string currentVal, string defaultModelId, string lang)
+        private static bool SupportsThinkingEffort(string baseId)
         {
-            var box = new ComboBox { IsEditable = true, Margin = new Thickness(0, 4, 0, 8), Padding = new Thickness(5) };
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🚀 Gemini 4 Hydrogen (高速多模态 · 识图推荐) [gemini-4-hydrogen-tiered-high]", "🚀 Gemini 4 Hydrogen (Fast Vision) [gemini-4-hydrogen-tiered-high]"), Tag = "gemini-4-hydrogen-tiered-high" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🪶 Gemini 4 Neon (极速超轻量 · 最省额度) [gemini-4-neon-high]", "🪶 Gemini 4 Neon (Ultra Light Quota) [gemini-4-neon-high]"), Tag = "gemini-4-neon-high" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🧠 Gemini 4 Argon High (高智商主力模型) [gemini-4-argon-high]", "🧠 Gemini 4 Argon High (Balanced Chat) [gemini-4-argon-high]"), Tag = "gemini-4-argon-high" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "💎 Gemini 4 Carbon High (深度推理旗舰) [gemini-4-carbon-high]", "💎 Gemini 4 Carbon High (Deep Reasoning) [gemini-4-carbon-high]"), Tag = "gemini-4-carbon-high" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🎭 Claude Opus 5.5 High (Claude 旗舰模型) [claude-opus-5-5-high]", "🎭 Claude Opus 5.5 High (Claude Flagship) [claude-opus-5-5-high]"), Tag = "claude-opus-5-5-high" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "⚡ Gemini 2.5 Flash (通用多模态兼容档) [gemini-2.5-flash]", "⚡ Gemini 2.5 Flash (Universal Fallback) [gemini-2.5-flash]"), Tag = "gemini-2.5-flash" });
+            string l = (baseId ?? "").Trim().ToLowerInvariant();
+            return l == "gemini-4-hydrogen" || l == "gemini-4-neon" || l == "gemini-4-carbon" || l == "claude-sonnet-5-5" || l == "claude-opus-5-5";
+        }
 
-            string normalized = NormalizeModelId(string.IsNullOrWhiteSpace(currentVal) ? defaultModelId : currentVal, defaultModelId);
-            SelectOrSetEditableCombo(box, normalized);
-            return box;
+        private static bool SupportsXHighEffort(string baseId)
+        {
+            string l = (baseId ?? "").Trim().ToLowerInvariant();
+            return l == "gemini-4-hydrogen" || l == "gemini-4-neon";
         }
 
         private static string NormalizeModelId(string raw, string fallback)
         {
             string val = (raw ?? "").Trim();
             if (string.IsNullOrEmpty(val)) return fallback;
-            if (string.Equals(val, "flash", StringComparison.OrdinalIgnoreCase)) return "gemini-4-hydrogen-tiered-high";
-            if (string.Equals(val, "flash_lite", StringComparison.OrdinalIgnoreCase)) return "gemini-4-neon-high";
-            if (string.Equals(val, "pro", StringComparison.OrdinalIgnoreCase)) return "gemini-4-argon-high";
+            if (string.Equals(val, "flash", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(val, "gemini-4-hydrogen-tiered-high", StringComparison.OrdinalIgnoreCase))
+                return "gemini-4-hydrogen-low";
+            if (string.Equals(val, "flash_lite", StringComparison.OrdinalIgnoreCase))
+                return "gemini-4-neon-low";
+            if (string.Equals(val, "pro", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(val, "gemini-4-argon-high", StringComparison.OrdinalIgnoreCase))
+                return "gemini-4-neon-low";
+            if (val.StartsWith("gemini-4-hydrogen-tiered-", StringComparison.OrdinalIgnoreCase))
+                return "gemini-4-hydrogen-" + val.Substring("gemini-4-hydrogen-tiered-".Length).ToLowerInvariant();
             return val;
+        }
+
+        private static void ParseAgyModelAndEffort(string raw, string defaultFullId, out string baseModel, out string effort)
+        {
+            string norm = NormalizeModelId(raw, defaultFullId);
+            string lower = norm.ToLowerInvariant();
+            if (lower.StartsWith("gemini-pro-orchestrator"))
+            {
+                baseModel = norm;
+                effort = "low";
+                return;
+            }
+            if (lower.EndsWith("-xhigh"))
+            {
+                baseModel = norm.Substring(0, norm.Length - 6);
+                effort = "xhigh";
+            }
+            else if (lower.EndsWith("-high"))
+            {
+                baseModel = norm.Substring(0, norm.Length - 5);
+                effort = "high";
+            }
+            else if (lower.EndsWith("-medium"))
+            {
+                baseModel = norm.Substring(0, norm.Length - 7);
+                effort = "medium";
+            }
+            else if (lower.EndsWith("-low"))
+            {
+                baseModel = norm.Substring(0, norm.Length - 4);
+                effort = "low";
+            }
+            else
+            {
+                baseModel = norm;
+                effort = "low";
+            }
+        }
+
+        private static ComboBox CreateAgyModelComboBox(string baseModel, string lang)
+        {
+            var box = new ComboBox { IsEditable = true, Padding = new Thickness(5) };
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🚀 Gemini 4 Hydrogen (高速多模态 · 识图推荐) [gemini-4-hydrogen]", "🚀 Gemini 4 Hydrogen (Fast Vision) [gemini-4-hydrogen]"), Tag = "gemini-4-hydrogen" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🪶 Gemini 4 Neon (极速超轻量 · 聊天/省额推荐) [gemini-4-neon]", "🪶 Gemini 4 Neon (Ultra Light Quota) [gemini-4-neon]"), Tag = "gemini-4-neon" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "💎 Gemini 4 Carbon (深度推理旗舰) [gemini-4-carbon]", "💎 Gemini 4 Carbon (Deep Reasoning) [gemini-4-carbon]"), Tag = "gemini-4-carbon" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "✨ Claude Sonnet 5.5 (均衡主力模型) [claude-sonnet-5-5]", "✨ Claude Sonnet 5.5 (Balanced Flagship) [claude-sonnet-5-5]"), Tag = "claude-sonnet-5-5" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🎭 Claude Opus 5.5 (Claude 旗舰模型) [claude-opus-5-5]", "🎭 Claude Opus 5.5 (Claude Flagship) [claude-opus-5-5]"), Tag = "claude-opus-5-5" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🧭 Orchestrator Neon (轻量编排 · 固定档) [gemini-pro-orchestrator-neon]", "🧭 Orchestrator Neon (Fixed Tier) [gemini-pro-orchestrator-neon]"), Tag = "gemini-pro-orchestrator-neon" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🧭 Orchestrator Argon (均衡编排 · 固定档) [gemini-pro-orchestrator-argon]", "🧭 Orchestrator Argon (Fixed Tier) [gemini-pro-orchestrator-argon]"), Tag = "gemini-pro-orchestrator-argon" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🧭 Orchestrator Carbon (深度编排 · 固定档) [gemini-pro-orchestrator]", "🧭 Orchestrator Carbon (Fixed Tier) [gemini-pro-orchestrator]"), Tag = "gemini-pro-orchestrator" });
+
+            SelectOrSetEditableCombo(box, string.IsNullOrWhiteSpace(baseModel) ? "gemini-4-hydrogen" : baseModel);
+            return box;
+        }
+
+        private static ComboBox CreateAgyEffortComboBox(string effort, string lang)
+        {
+            var box = new ComboBox
+            {
+                Width = 132,
+                Padding = new Thickness(5),
+                ToolTip = I18n.T(lang,
+                    "Antigravity 模型思考程度（仅对 Antigravity 生效；Carbon 与 Claude 5.5 最高支持 High，Orchestrator 为固定档）",
+                    "Thinking effort for Antigravity models only (Carbon/Claude 5.5 max at High; Orchestrator uses fixed tier)")
+            };
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🟢 Low (低思考)", "🟢 Low"), Tag = "low" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🟡 Medium (中思考)", "🟡 Medium"), Tag = "medium" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🟠 High (高思考)", "🟠 High"), Tag = "high" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🔴 XHigh (极高)", "🔴 XHigh"), Tag = "xhigh" });
+            SelectComboByTag(box, string.IsNullOrWhiteSpace(effort) ? "low" : effort);
+            return box;
+        }
+
+        private static DockPanel BuildAgyModelRow(string currentVal, string defaultFullId, string lang, out ComboBox modelBox, out ComboBox effortBox)
+        {
+            string baseId;
+            string effort;
+            ParseAgyModelAndEffort(currentVal, defaultFullId, out baseId, out effort);
+            if (!SupportsXHighEffort(baseId) && string.Equals(effort, "xhigh", StringComparison.OrdinalIgnoreCase))
+            {
+                effort = "high";
+            }
+
+            ComboBox mBox = CreateAgyModelComboBox(baseId, lang);
+            ComboBox eBox = CreateAgyEffortComboBox(effort, lang);
+            eBox.IsEnabled = SupportsThinkingEffort(baseId);
+            eBox.Margin = new Thickness(6, 0, 0, 0);
+            DockPanel.SetDock(eBox, Dock.Right);
+
+            mBox.SelectionChanged += (s, ev) =>
+            {
+                var sel = mBox.SelectedItem as ComboBoxItem;
+                string bId = sel != null ? Convert.ToString(sel.Tag) : GetEditableComboTagOrText(mBox, "");
+                eBox.IsEnabled = SupportsThinkingEffort(bId);
+                var effSel = eBox.SelectedItem as ComboBoxItem;
+                if (eBox.IsEnabled && !SupportsXHighEffort(bId) && effSel != null && string.Equals(Convert.ToString(effSel.Tag), "xhigh", StringComparison.OrdinalIgnoreCase))
+                {
+                    SelectComboByTag(eBox, "high");
+                }
+            };
+
+            var row = new DockPanel { Margin = new Thickness(0, 4, 0, 8) };
+            row.Children.Add(eBox);
+            row.Children.Add(mBox);
+            modelBox = mBox;
+            effortBox = eBox;
+            return row;
         }
 
         private static void SelectOrSetEditableCombo(ComboBox box, string tagOrText)
@@ -2226,7 +2337,7 @@ namespace AibaiIIUPet
                     return;
                 }
             }
-            box.Text = tagOrText ?? "gemini-4-hydrogen-tiered-high";
+            box.Text = tagOrText ?? "gemini-4-hydrogen";
         }
 
         private static string GetEditableComboTagOrText(ComboBox box, string fallback)
@@ -2244,6 +2355,19 @@ namespace AibaiIIUPet
             return NormalizeModelId(txt, fallback);
         }
 
+        private static string ComposeAgyModelId(ComboBox modelBox, ComboBox effortBox, string defaultFullId)
+        {
+            string baseId = GetEditableComboTagOrText(modelBox, "");
+            if (string.IsNullOrWhiteSpace(baseId)) return defaultFullId;
+            if (!SupportsThinkingEffort(baseId)) return baseId;
+
+            var effItem = effortBox != null ? effortBox.SelectedItem as ComboBoxItem : null;
+            string effort = effItem != null ? Convert.ToString(effItem.Tag).Trim().ToLowerInvariant() : "low";
+            if (string.IsNullOrEmpty(effort)) effort = "low";
+            if (!SupportsXHighEffort(baseId) && effort == "xhigh") effort = "high";
+            return baseId + "-" + effort;
+        }
+
         private void OnSaveClick(object sender, RoutedEventArgs e)
         {
             var langItem = _langBox.SelectedItem as ComboBoxItem;
@@ -2258,9 +2382,9 @@ namespace AibaiIIUPet
             _cfg.ActiveSkin = skinItem != null ? Convert.ToString(skinItem.Tag) : "antigravity";
             _cfg.ManualModeLock = modeItem != null ? Convert.ToString(modeItem.Tag) : "auto";
             _cfg.RoastEngine = engItem != null ? Convert.ToString(engItem.Tag) : "agy_local";
-            _cfg.VisionModel = GetEditableComboTagOrText(_visionModelBox, "gemini-4-hydrogen-tiered-high");
-            _cfg.ChatModel = GetEditableComboTagOrText(_chatModelBox, "gemini-4-argon-high");
-            _cfg.ExploreModel = GetEditableComboTagOrText(_exploreModelBox, "gemini-4-neon-high");
+            _cfg.VisionModel = ComposeAgyModelId(_visionModelBox, _visionEffortBox, "gemini-4-hydrogen-low");
+            _cfg.ChatModel = ComposeAgyModelId(_chatModelBox, _chatEffortBox, "gemini-4-neon-low");
+            _cfg.ExploreModel = ComposeAgyModelId(_exploreModelBox, _exploreEffortBox, "gemini-4-neon-low");
             _cfg.AgyModelTier = _cfg.VisionModel;
             _cfg.EphemeralCleanupMode = cleanItem != null ? Convert.ToString(cleanItem.Tag) : "archive";
 
@@ -2437,9 +2561,21 @@ namespace AibaiIIUPet
             if (string.IsNullOrWhiteSpace(_config.SeasonOutfit)) _config.SeasonOutfit = "winter";
             if (string.IsNullOrWhiteSpace(_config.ActiveSkin)) _config.ActiveSkin = "antigravity";
             if (string.IsNullOrWhiteSpace(_config.Language)) _config.Language = "zh";
-            if (string.IsNullOrWhiteSpace(_config.VisionModel)) _config.VisionModel = "gemini-4-hydrogen-tiered-high";
-            if (string.IsNullOrWhiteSpace(_config.ChatModel)) _config.ChatModel = "gemini-4-argon-high";
-            if (string.IsNullOrWhiteSpace(_config.ExploreModel)) _config.ExploreModel = "gemini-4-neon-high";
+            if (string.IsNullOrWhiteSpace(_config.VisionModel)
+                || string.Equals(_config.VisionModel, "flash", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(_config.VisionModel, "gemini-4-hydrogen-tiered-high", StringComparison.OrdinalIgnoreCase))
+                _config.VisionModel = "gemini-4-hydrogen-low";
+            if (string.IsNullOrWhiteSpace(_config.ChatModel)
+                || string.Equals(_config.ChatModel, "pro", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(_config.ChatModel, "gemini-4-argon-high", StringComparison.OrdinalIgnoreCase))
+                _config.ChatModel = "gemini-4-neon-low";
+            if (string.IsNullOrWhiteSpace(_config.ExploreModel)
+                || string.Equals(_config.ExploreModel, "flash_lite", StringComparison.OrdinalIgnoreCase))
+                _config.ExploreModel = "gemini-4-neon-low";
+            if (string.IsNullOrWhiteSpace(_config.AgyModelTier)
+                || string.Equals(_config.AgyModelTier, "flash", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(_config.AgyModelTier, "gemini-4-hydrogen-tiered-high", StringComparison.OrdinalIgnoreCase))
+                _config.AgyModelTier = _config.VisionModel;
             if (_config.Scale < 0.6 || _config.Scale > 2.2) _config.Scale = 1.0;
             if (!_config.TeaPowerInitialized)
             {
@@ -3516,7 +3652,7 @@ namespace AibaiIIUPet
                     else if (string.Equals(mode, "explore", StringComparison.OrdinalIgnoreCase) || string.Equals(mode, "compact", StringComparison.OrdinalIgnoreCase))
                         selectedModel = _config.ExploreModel;
                     if (string.IsNullOrWhiteSpace(selectedModel))
-                        selectedModel = "gemini-4-hydrogen-tiered-high";
+                        selectedModel = "gemini-4-hydrogen-low";
 
                     string reqFile = System.IO.Path.Combine(EnvPaths.GetTempDir(), "ai-request.json");
                     var ser = new JavaScriptSerializer();
@@ -3844,7 +3980,7 @@ namespace AibaiIIUPet
                     {
                         ok = true,
                         running = true,
-                        version = "1.0.2",
+                        version = "1.0.3",
                         petName = _config.PetName,
                         activeSkin = _config.ActiveSkin,
                         language = _config.Language,
