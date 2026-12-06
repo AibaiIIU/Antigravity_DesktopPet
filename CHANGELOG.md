@@ -2,6 +2,12 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
+## [1.0.4] - 2026-12-06
+
+### Improved & Fixed / 优化与修复
+- **Skin-Aligned AI Persona & Idle Quotes**: Added `getPersonaProfile` in `scripts/agy-ai-bridge.mjs` and `GetIdleQuotes()` in `AntigravityPet.cs` so AI system prompts (Explore, Screen Roast, Desktop Chat, and External API), fallback notices, startup bubbles, and idle click quotes dynamically match the active skin (`Antigravity` pearlescent aurora pod + coffee & Quota persona vs. `classic_dango` retro warm-tea brown pod + warm tea & Tea Energy persona).
+- **Unified Champagne Celebration on Task Completion**: Unified the task-completion celebration message (`Ready` / `Stop` hook in `hook-bridge.mjs` and `AntigravityPet.cs`) to raising a trophy & **champagne** (`🥂✨`) across both skins.
+
 ## [1.0.3] - 2026-12-02
 
 ### Improved / 优化

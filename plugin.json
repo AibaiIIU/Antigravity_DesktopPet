@@ -1,7 +1,7 @@
 {
   "name": "antigravity-pet",
   "displayName": "Antigravity Desktop Pet",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Lightweight native Windows WPF desktop companion featuring the levitating Antigravity logo mascot, pixel-accurate transparent click-through, bilingual EN/ZH UI & AI prompts, per-task Antigravity model routing, custom local PNG/spritesheet upload, and zero-key AI screen vision + continuous workspace memory.",
   "logo": "assets/logo.svg",
   "author": {

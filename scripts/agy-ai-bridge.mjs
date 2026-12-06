@@ -374,6 +374,36 @@ function stripAllTags(text) {
     .trim();
 }
 
+function getPersonaProfile(reqObj = {}) {
+  const isAgy = !String(reqObj.activeSkin || 'antigravity').toLowerCase().includes('dango');
+  if (isAgy) {
+    return {
+      isAgy: true,
+      icon: '☕',
+      exploreEn: 'You are the Antigravity Desktop Pet inside a pearlescent aurora zero-gravity stasis pod (witty, sharp, coffee-powered AI companion).',
+      exploreZh: '你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠（性格机敏灵动、爱喝现磨咖啡、细腻敏锐、幽默有梗）。',
+      roastEn: 'You are the levitating Antigravity Desktop Pet inside a pearlescent aurora pod (witty, perceptive, coffee-powered).',
+      roastZh: '你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠（性格机敏灵动、爱喝现磨咖啡、敏锐聪明、幽默有梗）。',
+      chatEn: 'You are the levitating Antigravity Desktop Pet inside a pearlescent aurora pod (witty, kind, coffee-powered).',
+      chatZh: '你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠（性格机敏灵动、爱喝现磨咖啡、敏锐贴心、幽默有梗）。',
+      customEn: 'You are the levitating Antigravity Desktop Pet inside a pearlescent aurora pod, witty and coffee-powered.',
+      customZh: '你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠，性格机敏灵动、爱喝现磨咖啡、幽默有梗。'
+    };
+  }
+  return {
+    isAgy: false,
+    icon: '🍵',
+    exploreEn: 'You are Classic Amber Dango inside a retro warm-tea brown stasis pod (cozy, witty, warm-tea-loving AI companion).',
+    exploreZh: '你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠（性格佛系慵懒、爱喝暖茶、细腻敏锐、幽默有梗）。',
+    roastEn: 'You are the cozy Classic Amber Dango inside a warm-tea pod (witty, perceptive, loves warm tea).',
+    roastZh: '你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠（性格佛系慵懒、爱喝暖茶、敏锐聪明、幽默有梗）。',
+    chatEn: 'You are the cozy Classic Amber Dango inside a warm-tea pod (witty, kind, loves warm tea).',
+    chatZh: '你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠（性格佛系慵懒、爱喝暖茶、敏锐贴心、幽默有梗）。',
+    customEn: 'You are Classic Amber Dango inside a warm-tea stasis pod, cozy, witty, and warm-tea loving.',
+    customZh: '你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠，性格佛系慵懒、爱喝热茶、幽默有梗。'
+  };
+}
+
 function formatMemoryPromptBlock(sessionCtx, notebookMd, reqObj = {}) {
   const parts = [];
   const en = isEnglish(reqObj);
@@ -445,6 +475,7 @@ function formatMemoryPromptBlock(sessionCtx, notebookMd, reqObj = {}) {
 // ============================================================================
 async function runAutonomousExplore(auth, reqObj, sessionCtx, silent = false) {
   const en = isEnglish(reqObj);
+  const persona = getPersonaProfile(reqObj);
   const roots = Array.isArray(reqObj.knowledgeRoots) && reqObj.knowledgeRoots.length > 0
     ? reqObj.knowledgeRoots
     : [path.join(os.homedir(), 'Desktop'), path.resolve(PLUGIN_ROOT, '..')];
@@ -453,7 +484,7 @@ async function runAutonomousExplore(auth, reqObj, sessionCtx, silent = false) {
   const oldNotebook = loadNotebook();
 
   const explorePrompt = en
-    ? `You are Antigravity Desktop Pet (witty, cozy, tea-loving AI companion).
+    ? `${persona.exploreEn}
 Time for your autonomous workspace exploration & notebook curation!
 Directory radar of the user's knowledge roots:
 ${radar}
@@ -466,7 +497,7 @@ Steps:
 2. Summarize real insights into clean Markdown (<= 500 words) inside <NOTEBOOK_UPDATE>...</NOTEBOOK_UPDATE>.
 3. Write a 1~2 sentence cute English summary (under 40 words) inside <BUBBLE_REPLY>...</BUBBLE_REPLY> reporting what you explored.
 Never invoke shell commands.`
-    : `你是用户的暖茶色休眠舱全息小AI桌宠（性格佛系慵懒、爱喝暖茶、细腻敏锐、幽默有梗）。
+    : `${persona.exploreZh}
 现在是你的【自主资料圈探索与手账整理时间】！你不依赖人类硬编码灌输，而是自己去用户的资料圈里自由翻阅、归纳和更新你自己的《资料圈手账》。
 
 以下是资料圈根目录的实时入口概览：
@@ -498,7 +529,7 @@ ${oldNotebook || '（空——这是你第一次建立自己的资料圈手账�
   saveSessionContext(sessionCtx);
 
   const bubbleMsg = parseTagBlock(rawReply, 'BUBBLE_REPLY') || stripAllTags(rawReply)
-    || (en ? 'Explored your workspace folders and updated my Knowledge Notebook~ 🍵' : '我已经去桌面和项目目录逛了一圈，把新发现都记进我的小手账里啦~ 🍵');
+    || (en ? `Explored your workspace folders and updated my Knowledge Notebook~ ${persona.icon}` : `我已经去桌面和项目目录逛了一圈，把新发现都记进我的小手账里啦~ ${persona.icon}`);
   if (!silent) {
     await postToPet('/roast', {
       title: `${en ? '🧭 Notebook Updated' : '🧭 资料圈手账已整理'} [${shortModelBadge(exploreModel)}]`,
@@ -513,8 +544,9 @@ ${oldNotebook || '（空——这是你第一次建立自己的资料圈手账�
 // ============================================================================
 async function runCompactContext(auth, reqObj, sessionCtx, keepRecentCount = 2) {
   const en = isEnglish(reqObj);
+  const persona = getPersonaProfile(reqObj);
   if (sessionCtx.recentTurns.length === 0 && !sessionCtx.compactedSummary) {
-    return en ? 'No recent context yet — nothing to compact~ 🍵' : '当前临时会话还没有积累上下文，暂时无需压缩哦~ 🍵';
+    return en ? `No recent context yet — nothing to compact~ ${persona.icon}` : `当前临时会话还没有积累上下文，暂时无需压缩哦~ ${persona.icon}`;
   }
 
   const turnsToCompact = keepRecentCount > 0 && sessionCtx.recentTurns.length > keepRecentCount
@@ -601,13 +633,14 @@ async function runRoastOrChat(auth, reqObj, sessionCtx) {
   }
 
   const memoryBlock = formatMemoryPromptBlock(sessionCtx, notebookMd, reqObj);
+  const persona = getPersonaProfile(reqObj);
   const radarBrief = scanRootRadar(roots);
   const imgFileFwd = String(reqObj.imagePath || '').replace(/\\/g, '/');
   const isRoast = reqObj.mode === 'roast';
 
   const promptText = en
     ? (isRoast
-      ? `You are the cozy levitating Antigravity Desktop Pet (witty, perceptive, loves warm tea).
+      ? `${persona.roastEn}
 ${memoryBlock}
 
 [Workspace Directory Radar]:
@@ -617,7 +650,7 @@ Task [Screen Vision Roast]:
 1. First call read_file on the screenshot: ${imgFileFwd} (active window: "${reqObj.windowTitle || 'Desktop'}" / ${reqObj.processName || 'explorer'}).
 2. Optionally read any relevant workspace file listed above for deeper context.
 3. Combine visual observation, notebook, and continuous context (do NOT repeat previous jokes) into 1-2 crisp, witty English sentences (under 55 words) inside <BUBBLE_REPLY>...</BUBBLE_REPLY>. Never call shell commands.`
-      : `You are the cozy levitating Antigravity Desktop Pet (witty, kind, loves warm tea).
+      : `${persona.chatEn}
 ${memoryBlock}
 
 [Workspace Directory Radar]:
@@ -626,7 +659,7 @@ ${radarBrief}
 The user sent you a message from the desktop pod: "${reqObj.prompt}"
 Answer warmly and concisely in English (under 75 words) inside <BUBBLE_REPLY>...</BUBBLE_REPLY>. You may use read_file on workspace docs if helpful. Never call shell commands.`)
     : (isRoast
-      ? `你是用户的暖茶色休眠舱全息小AI桌宠（性格佛系慵懒、爱喝暖茶、敏锐聪明、幽默有梗）。
+      ? `${persona.roastZh}
 ${memoryBlock}
 
 【资料圈实时目录雷达（供你随时自由延伸阅读）】：
@@ -636,7 +669,7 @@ ${radarBrief}
 1. 请务必先调用 read_file 查看当前屏幕截图：${imgFileFwd}（当前焦点窗口：「${reqObj.windowTitle || '桌面'}」 / 进程 ${reqObj.processName || 'explorer'}）。
 2. 如果你看到屏幕内容与资料圈里的某个文档/项目有关，或者你想顺手翻看资料圈里某个最近修改的文档来丰富吐槽细节，你可以自主调用 read_file（或 aibai_read_doc）去翻阅它！若有了新发现，可顺带输出 <NOTEBOOK_UPDATE>更新后的完整手账</NOTEBOOK_UPDATE>。
 3. 结合你的《资料圈手账》和【最近连续上下文】（注意前后呼应，比如对比他上次在干嘛、现在又在干嘛，绝不重复刚才说过的老梗），在 <BUBBLE_REPLY>...</BUBBLE_REPLY> 标签内输出 1~2 句鲜活有梗的中文锐评（70字以内）。不要调用命令工具。`
-      : `你是用户的暖茶色休眠舱全息小AI桌宠（性格佛系慵懒、爱喝暖茶、敏锐贴心、幽默有梗）。
+      : `${persona.chatZh}
 ${memoryBlock}
 
 【资料圈实时目录雷达（如需查资料回答用户问题，你可以自主调用 read_file 去翻阅桌面或项目里的文档！）】：
@@ -714,10 +747,11 @@ async function runViaCustomApiWithMemory(reqObj, sessionCtx) {
   const isRoast = reqObj.mode === 'roast';
   const notebookMd = loadNotebook();
   const memoryBlock = formatMemoryPromptBlock(sessionCtx, notebookMd, reqObj);
+  const persona = getPersonaProfile(reqObj);
 
   const sysPrompt = en
-    ? `You are a cozy levitating desktop pet, witty and warm-tea loving.\n${memoryBlock}\nReply briefly in natural English under 60 words.`
-    : `你是用户的暖茶色休眠舱全息小AI桌宠，性格佛系慵懒、爱喝热茶、幽默有梗。\n${memoryBlock}\n请用75字以内的简短中文直接回复，保持与最近上下文前后呼应。`;
+    ? `${persona.customEn}\n${memoryBlock}\nReply briefly in natural English under 60 words.`
+    : `${persona.customZh}\n${memoryBlock}\n请用75字以内的简短中文直接回复，保持与最近上下文前后呼应。`;
   const userContent = [];
   if (isRoast) {
     userContent.push({
@@ -854,8 +888,9 @@ async function main() {
       logMsg(`Mode=${mode} completed OK via custom_api`);
     } catch (err) {
       logMsg(`Error in custom_api mode=${mode}: ${err.message || err}`);
+      const apiIcon = getPersonaProfile(reqObj).icon;
       await postToPet('/roast', {
-        title: en ? '🍵 External API Notice' : '🍵 外部 API 调用提示',
+        title: en ? `${apiIcon} External API Notice` : `${apiIcon} 外部 API 调用提示`,
         text: `${en ? 'Custom API error: ' : '调用自定义 API 接口时遇到小状况：'}${err.message || err}`
       });
     }

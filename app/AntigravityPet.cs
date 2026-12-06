@@ -1733,8 +1733,8 @@ namespace AibaiIIUPet
             headerStack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.3 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
-                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.3 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
+                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.4 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
+                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.4 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(isAgyTheme
@@ -2527,23 +2527,34 @@ namespace AibaiIIUPet
         private HttpListener _listener;
         private string _httpToken;
 
-        private static readonly string[] CozyIdleQuotesZh = new[]
+        private string[] GetIdleQuotes()
         {
-            "🍵 暖茶刚泡好，要不要点「🧭探索」让我自己去翻翻你的新资料？",
-            "✨ 在「💬聊」里输入 /compact 可以随时压缩我的记忆上下文哦~",
-            "💤 只要保持节奏，再复杂的任务也会慢慢收敛的~",
-            "☕ 累了就歇五分钟，我一直在桌角陪着你呢~",
-            "🧭 我会自己整理《资料圈手账》，越陪你久越懂你在忙什么！"
-        };
-
-        private static readonly string[] CozyIdleQuotesEn = new[]
-        {
-            "🍵 Warm tea is ready! Click 'Explore' so I can organize notes from your workspace~",
-            "✨ Type /compact inside the Chat box anytime to compress my session context~",
-            "💤 Steady pace wins complex tasks. Take a breath, I'm right here with you~",
-            "☕ Take a 5-minute tea break whenever you need! Click Feed to share a cup~",
-            "🧭 I autonomously maintain my own Knowledge Notebook as I explore your folders!"
-        };
+            bool en = I18n.IsEn(_config.Language);
+            bool agy = IsAgyTheme();
+            if (en)
+            {
+                return new[]
+                {
+                    agy ? "☕ Fresh coffee is brewed! Click 'Explore' so I can organize notes from your workspace~"
+                        : "🍵 Warm tea is ready! Click 'Explore' so I can organize notes from your workspace~",
+                    "✨ Type /compact inside the Chat box anytime to compress my session context~",
+                    "💤 Steady pace wins complex tasks. Take a breath, I'm right here with you~",
+                    agy ? "☕ Take a 5-minute coffee break whenever you need! Click Feed to top up my Quota~"
+                        : "🍵 Take a 5-minute tea break whenever you need! Click Feed to share a cup~",
+                    "🧭 I autonomously maintain my own Knowledge Notebook as I explore your folders!"
+                };
+            }
+            return new[]
+            {
+                agy ? "☕ 现磨咖啡刚冲好，要不要点「🧭探索」让我自己去翻翻你的新资料？"
+                    : "🍵 暖茶刚泡好，要不要点「🧭探索」让我自己去翻翻你的新资料？",
+                "✨ 在「💬聊」里输入 /compact 可以随时压缩我的记忆上下文哦~",
+                "💤 只要保持节奏，再复杂的任务也会慢慢收敛的~",
+                agy ? "☕ 累了就歇五分钟喝杯咖啡，点下方投喂也能帮我涨涨额度值~"
+                    : "🍵 累了就歇五分钟泡杯热茶，点下方投喂也能帮我涨涨茶力值~",
+                "🧭 我会自己整理《资料圈手账》，越陪你久越懂你在忙什么！"
+            };
+        }
 
         public MainPetWindow()
         {
@@ -3025,8 +3036,8 @@ namespace AibaiIIUPet
 
             ShowBubble(
                 T("🚀 Antigravity 桌宠已上线", "🚀 Antigravity Desktop Pet Ready"),
-                T("已启用" + (IsAgyTheme() ? "纯白科技悬浮舱 & 咖啡额度" : "暖茶休眠舱") + "！点「🧭探索」整理资料圈，右键或 ⚙️ 可传自定义形象与切换双语~",
-                  (IsAgyTheme() ? "White Stasis Pod & Coffee Quota active!" : "Warm Tea Pod active!") + " Hover for Explore / Chat, or open ⚙️ for skins & EN/ZH."),
+                T("已启用" + (IsAgyTheme() ? "珠光极光悬浮舱 & 咖啡额度" : "暖茶休眠舱") + "！点「🧭探索」整理资料圈，右键或 ⚙️ 可传自定义形象与切换双语~",
+                  (IsAgyTheme() ? "Pearlescent Aurora Pod & Coffee Quota active!" : "Warm Tea Pod active!") + " Hover for Explore / Chat, or open ⚙️ for skins & EN/ZH."),
                 9);
         }
 
@@ -3378,10 +3389,11 @@ namespace AibaiIIUPet
                 }
                 if (_liveAgentState == PetState.Nap) _liveAgentState = PetState.Idle;
                 var rng = new Random();
-                string[] quotes = I18n.IsEn(_config.Language) ? CozyIdleQuotesEn : CozyIdleQuotesZh;
+                string[] quotes = GetIdleQuotes();
+                string drinkIcon = IsAgyTheme() ? "☕ " : "🍵 ";
                 ShowBubble(
-                    T(string.Format("☕ {0} [{1} {2}/{3}]", _config.PetName, ResUnitZh(), _config.TeaPower, PetConfig.MAX_TEA_POWER),
-                      string.Format("☕ {0} [{1} {2}/{3}]", _config.PetName, ResNameEn(), _config.TeaPower, PetConfig.MAX_TEA_POWER)),
+                    T(string.Format("{0}{1} [{2} {3}/{4}]", drinkIcon, _config.PetName, ResUnitZh(), _config.TeaPower, PetConfig.MAX_TEA_POWER),
+                      string.Format("{0}{1} [{2} {3}/{4}]", drinkIcon, _config.PetName, ResNameEn(), _config.TeaPower, PetConfig.MAX_TEA_POWER)),
                     quotes[rng.Next(quotes.Length)], 16);
             }
             else
@@ -3980,7 +3992,7 @@ namespace AibaiIIUPet
                     {
                         ok = true,
                         running = true,
-                        version = "1.0.3",
+                        version = "1.0.4",
                         petName = _config.PetName,
                         activeSkin = _config.ActiveSkin,
                         language = _config.Language,

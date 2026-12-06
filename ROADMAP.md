@@ -6,15 +6,25 @@
 flowchart LR
     V10["v1.0.0 Release\nAntigravity Logo + White Pod\nCoffee Quota · Local PNG Skins\nEN/ZH · Click-Through · Center Panel"] --> V101["v1.0.1 Release\nUnified Antigravity White Theme\nSpeech Bubble · Hover Bar · Chat Box\nControl Panel & Modern Typography"]
     V101 --> V102["v1.0.2 Release\nPearlescent Aurora Multi-Tone Pod\nIridescent Cap & Base Trim Strips\nPrism-Gradient Outer UI Borders"]
-    V102 --> V103["v1.0.3 Current\nUpdated Antigravity Model List\nPer-Scenario Thinking Effort Picker\nVision & Chat Default to Low"]
-    V103 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
+    V102 --> V103["v1.0.3 Release\nUpdated Antigravity Model List\nPer-Scenario Thinking Effort Picker\nVision & Chat Default to Low"]
+    V103 --> V104["v1.0.4 Current\nSkin-Aligned AI Persona Prompts\nCoffee vs Tea Quotes · Champagne Ready"]
+    V104 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
     V11 --> V12["v1.2.0 Planned\nGIF / APNG Animated Skins\nCozy Sound Effects (SFX)\nSwitchable Bubble Themes"]
     V12 --> V13["v1.3.0 Future\nPer-Monitor Mixed-DPI Polish\nCommunity Webhooks & Tool Cards\nMCP Extension API"]
 ```
 
 ---
 
-## ✅ v1.0.3 — Updated Antigravity Models & Low Thinking Defaults (Current)
+## ✅ v1.0.4 — Skin-Aligned AI Persona & Champagne Celebration (Current)
+
+Aligned conversational AI personality, click quotes, and celebration copy cleanly with each pod world (leaving Beta features untouched):
+
+- **Skin-Specific AI Persona & Idle Quotes**: Split AI system prompts (`getPersonaProfile` in `scripts/agy-ai-bridge.mjs`), fallback notices, startup bubbles, and idle click quotes (`GetIdleQuotes()`) so `Antigravity` speaks with its **Pearlescent Aurora Pod + Coffee & Quota** voice while `classic_dango` retains its cozy **Warm Tea Pod + Warm Tea** voice.
+- **Unified Champagne Celebration**: Unified the task-completion (`Ready` / `Stop` hook) celebration message to **champagne** (`🥂✨`) across both skins.
+
+---
+
+## ✅ v1.0.3 — Updated Antigravity Models & Low Thinking Defaults
 
 Refined Antigravity-channel model selection for better speed, quota efficiency, and alignment with live `agy models`:
 

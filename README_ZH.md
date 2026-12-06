@@ -1,4 +1,4 @@
-# 🚀 Antigravity_DesktopPet (v1.0.3)
+# 🚀 Antigravity_DesktopPet (v1.0.4)
 
 **[English](README.md) | [简体中文](README_ZH.md)**
 
@@ -8,7 +8,7 @@
 
 ---
 
-## ✨ v1.0.3 核心特性
+## ✨ v1.0.4 核心特性
 
 1. **全新 Antigravity 官方拱门 Logo 主形象（珠光极光白多色渐层休眠舱 + 虹彩边框 UI）**
    - **`Antigravity` 默认主形象（珠光极光舱 + 渐层渐变 UI）**：参考 **Antigravity CLI / IDE 四色悬浮拱门 Logo** 绘制，搭载**五阶近似云瓷/冰蓝/珠光白立体阴影休眠舱**与顶底**虹彩渐层镶边**，配套上方的**珠光渐变 + 四色棱镜描边消息气泡**、**极光渐层悬停快捷操作栏**、**聊天框**及**珠光极光控制台界面与现代字体**，使用**☕ 现磨咖啡 & 额度值**作为能量体系。
@@ -51,7 +51,7 @@
 ## ⚡ 快速开始 (Windows 10 / 11)
 
 ### 方式一：一键便携安装并自动关联 Antigravity 插件（推荐）
-1. 下载解压 Release 压缩包 `Antigravity_DesktopPet_v1.0.3_Windows.zip` 或克隆本仓库。
+1. 下载解压 Release 压缩包 `Antigravity_DesktopPet_v1.0.4_Windows.zip` 或克隆本仓库。
 2. 在项目根目录执行 PowerShell 安装命令：
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\install-portable.ps1"
