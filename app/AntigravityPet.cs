@@ -24,7 +24,7 @@ namespace AibaiIIUPet
         Idle = 0,       // 佛系泡茶摸鱼
         Coding = 1,     // 戴黑框眼镜 + 环绕全息屏狂敲代码
         GeekLab = 2,    // 戴黄色工程帽 + 示波器波形 + 光学透镜调光路
-        Ready = 3,      // 撒星星 + 举奖杯与热咖啡庆祝
+        Ready = 3,      // 撒星星 + 举奖杯与香槟庆祝
         Blocked = 4,    // 冒黑烟 + 全息灵魂出窍 + 掀翻键盘抓狂（亦作为茶力耗尽罢工形态）
         Nap = 5,        // 趴在休眠舱软垫上呼呼打盹 Zzz
         Thinking = 6    // 托腮沉思 + 冒像素思考云朵泡泡与灵感小灯泡
@@ -4075,7 +4075,7 @@ namespace AibaiIIUPet
                                 ShowBubble(
                                     T(string.Format("🏆 任务完成! [{0}剩 {1}]", ResUnitZh(), _config.TeaPower),
                                       string.Format("🏆 Done! [{0} {1}]", ResNameEn(), _config.TeaPower)),
-                                    string.IsNullOrWhiteSpace(msg) ? T("搞定收工！端起" + DrinkZh() + "撒星星庆祝 ✨", "All done! Celebrating with " + DrinkEn() + " & stars ✨") : msg, 20);
+                                    string.IsNullOrWhiteSpace(msg) ? T("搞定收工！举起香槟撒星星庆祝 🥂✨", "All done! Celebrating with champagne & stars 🥂✨") : msg, 20);
                             }
                         }
                         else if (st == "blocked")

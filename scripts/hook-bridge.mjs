@@ -200,7 +200,7 @@ async function main() {
       } else {
         await postJson('/state', {
           state: 'ready',
-          message: en ? '🏆 Mission complete! Raising trophy & warm tea ✨' : '🏆 任务搞定！高举奖杯与暖茶撒星星庆祝 ✨'
+          message: en ? '🏆 Mission complete! Raising trophy & champagne 🥂✨' : '🏆 任务搞定！高举奖杯与香槟撒星星庆祝 🥂✨'
         });
       }
     }
