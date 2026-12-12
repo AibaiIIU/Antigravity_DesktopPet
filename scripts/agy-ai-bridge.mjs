@@ -316,7 +316,7 @@ async function runEphemeralAgentTurn(auth, title, modelTier, promptText, timeout
   const created = await callLsApi(auth.address, auth.csrfToken, 'CreateConversation', {
     title,
     model: resolvedModel,
-    tags: ['aibai-pet-ephemeral'],
+    tags: ['antigravity-pet-ephemeral'],
     prompt: [{ text: promptText }]
   });
   if (created.status !== 200 || !created?.data?.conversation?.id) {
@@ -376,7 +376,7 @@ function stripAllTags(text) {
 
 function getPersonaProfile(reqObj = {}) {
   const isAgy = !String(reqObj.activeSkin || 'antigravity').toLowerCase().includes('dango');
-  const petName = String(reqObj.petName || '').trim() || (isAgy ? 'Antigravity' : 'AibaiIIU');
+  const petName = String(reqObj.petName || '').trim() || 'antigravity_pet';
   const customPersona = String(reqObj.customPersona || '').trim();
   const icon = isAgy ? '☕' : '🍵';
 

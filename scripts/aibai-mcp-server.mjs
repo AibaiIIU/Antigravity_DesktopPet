@@ -213,7 +213,7 @@ rl.on('line', async (line) => {
       result: {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'aibai-pet', version: '1.1.0' }
+        serverInfo: { name: 'antigravity-pet', version: '1.0.5' }
       }
     }) + '\n');
   } else if (method === 'tools/list') {

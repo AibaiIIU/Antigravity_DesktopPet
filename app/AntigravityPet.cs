@@ -70,7 +70,7 @@ namespace AibaiIIUPet
 
         public PetConfig()
         {
-            PetName = "Antigravity";
+            PetName = "antigravity_pet";
             CustomPersona = "";
             Left = -1;
             Top = -1;
@@ -1711,8 +1711,8 @@ namespace AibaiIIUPet
                 : System.Windows.Media.Color.FromRgb(181, 142, 107));
 
             Title = I18n.T(L,
-                isAgyTheme ? "Antigravity 桌宠 · 珠光极光休眠舱控制台" : "AibaiIIU · 暖茶休眠舱控制台",
-                isAgyTheme ? "Antigravity Desktop Pet · Pearlescent Pod Panel" : "AibaiIIU · Tea Pod Control Panel");
+                isAgyTheme ? "antigravity_pet · 珠光极光休眠舱控制台" : "antigravity_pet · 暖茶休眠舱控制台",
+                isAgyTheme ? "antigravity_pet · Pearlescent Pod Panel" : "antigravity_pet · Tea Pod Control Panel");
 
             var root = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Padding = new Thickness(18) };
             var stack = new StackPanel();
@@ -1877,10 +1877,10 @@ namespace AibaiIIUPet
             stack.Children.Add(MakeLabel(I18n.T(L, "1.3 宠物名字 & 自定义 AI 人设", "1.3 Custom Pet Name & AI Persona")));
             _petNameBox = new TextBox
             {
-                Text = string.IsNullOrWhiteSpace(_cfg.PetName) ? "Antigravity" : _cfg.PetName.Trim(),
+                Text = string.IsNullOrWhiteSpace(_cfg.PetName) ? "antigravity_pet" : _cfg.PetName.Trim(),
                 Margin = new Thickness(0, 4, 0, 8),
                 Padding = new Thickness(5),
-                ToolTip = I18n.T(L, "桌宠显示名字与 AI 自称（例如 Antigravity / AibaiIIU / 小助手）", "Pet display name & AI self-name")
+                ToolTip = I18n.T(L, "桌宠显示名字与 AI 自称（例如 antigravity_pet / 小团子 / 小助手）", "Pet display name & AI self-name (e.g. antigravity_pet)")
             };
             stack.Children.Add(_petNameBox);
 
@@ -2446,7 +2446,7 @@ namespace AibaiIIUPet
         private static string BuildPersonaTemplate(string lang, bool isAgyTheme, string petName)
         {
             string name = string.IsNullOrWhiteSpace(petName)
-                ? (isAgyTheme ? "Antigravity" : "AibaiIIU")
+                ? "antigravity_pet"
                 : petName.Trim();
             if (isAgyTheme)
             {
@@ -2487,7 +2487,7 @@ namespace AibaiIIUPet
 
             _cfg.Language = langItem != null ? Convert.ToString(langItem.Tag) : "zh";
             _cfg.ActiveSkin = skinItem != null ? Convert.ToString(skinItem.Tag) : "antigravity";
-            _cfg.PetName = (_petNameBox != null && !string.IsNullOrWhiteSpace(_petNameBox.Text)) ? _petNameBox.Text.Trim() : "Antigravity";
+            _cfg.PetName = (_petNameBox != null && !string.IsNullOrWhiteSpace(_petNameBox.Text)) ? _petNameBox.Text.Trim() : "antigravity_pet";
             _cfg.CustomPersona = _personaBox != null ? (_personaBox.Text ?? "").Trim() : "";
             _cfg.ManualModeLock = modeItem != null ? Convert.ToString(modeItem.Tag) : "auto";
             _cfg.RoastEngine = engItem != null ? Convert.ToString(engItem.Tag) : "agy_local";
@@ -2678,6 +2678,7 @@ namespace AibaiIIUPet
                 };
             }
             if (_config.CompactThreshold <= 0) _config.CompactThreshold = 6;
+            if (string.IsNullOrWhiteSpace(_config.PetName)) _config.PetName = "antigravity_pet";
             if (string.IsNullOrWhiteSpace(_config.SeasonOutfit)) _config.SeasonOutfit = "winter";
             if (string.IsNullOrWhiteSpace(_config.ActiveSkin)) _config.ActiveSkin = "antigravity";
             if (string.IsNullOrWhiteSpace(_config.Language)) _config.Language = "zh";
@@ -2781,7 +2782,7 @@ namespace AibaiIIUPet
             var bubbleStack = new StackPanel();
             _bubbleTitleText = new TextBlock
             {
-                Text = "🚀 Antigravity",
+                Text = "🚀 antigravity_pet",
                 FontSize = 9.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(System.Windows.Media.Color.FromRgb(253, 224, 71)),
@@ -3143,7 +3144,7 @@ namespace AibaiIIUPet
             _backgroundMonitorTimer.Tick += OnBackgroundMonitorTick;
             _backgroundMonitorTimer.Start();
 
-            string displayName = string.IsNullOrWhiteSpace(_config.PetName) ? "Antigravity" : _config.PetName.Trim();
+            string displayName = string.IsNullOrWhiteSpace(_config.PetName) ? "antigravity_pet" : _config.PetName.Trim();
             ShowBubble(
                 T("🚀 " + displayName + " 已上线", "🚀 " + displayName + " Ready"),
                 T("已启用" + (IsAgyTheme() ? "珠光极光悬浮舱 & 咖啡额度" : "暖茶休眠舱") + "！点「🧭探索」整理资料圈，右键或 ⚙️ 可传自定义形象与切换双语~",
@@ -3781,7 +3782,7 @@ namespace AibaiIIUPet
                     File.WriteAllText(reqFile, ser.Serialize(new
                     {
                         mode = mode,
-                        petName = string.IsNullOrWhiteSpace(_config.PetName) ? "Antigravity" : _config.PetName.Trim(),
+                        petName = string.IsNullOrWhiteSpace(_config.PetName) ? "antigravity_pet" : _config.PetName.Trim(),
                         customPersona = (_config.CustomPersona ?? "").Trim(),
                         language = string.IsNullOrWhiteSpace(_config.Language) ? "zh" : _config.Language,
                         activeSkin = string.IsNullOrWhiteSpace(_config.ActiveSkin) ? "antigravity" : _config.ActiveSkin,
@@ -3926,7 +3927,7 @@ namespace AibaiIIUPet
         public void ShowBubble(string title, string body, int autoHideSec = 10)
         {
             if (string.Equals(_config.BubbleMode, "off", StringComparison.OrdinalIgnoreCase)) return;
-            string fallbackName = string.IsNullOrWhiteSpace(_config.PetName) ? "Antigravity" : _config.PetName.Trim();
+            string fallbackName = string.IsNullOrWhiteSpace(_config.PetName) ? "antigravity_pet" : _config.PetName.Trim();
             _bubbleTitleText.Text = string.IsNullOrWhiteSpace(title) ? ("🚀 " + fallbackName) : title;
             _bubbleBodyText.Text = body ?? "";
             _bubbleBorder.Visibility = Visibility.Visible;
@@ -4220,7 +4221,8 @@ namespace AibaiIIUPet
                 else if (path == "/roast")
                 {
                     var d = ser.Deserialize<Dictionary<string, object>>(body) ?? new Dictionary<string, object>();
-                    string title = d.ContainsKey("title") ? Convert.ToString(d["title"]) : "🚀 Antigravity";
+                    string defName = string.IsNullOrWhiteSpace(_config.PetName) ? "antigravity_pet" : _config.PetName.Trim();
+                    string title = d.ContainsKey("title") ? Convert.ToString(d["title"]) : ("🚀 " + defName);
                     string text = d.ContainsKey("text") ? Convert.ToString(d["text"]) : "";
                     Dispatcher.BeginInvoke(new Action(() =>
                     {

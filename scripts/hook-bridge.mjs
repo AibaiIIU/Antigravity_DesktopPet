@@ -10,7 +10,7 @@ const ENV_ROOT = path.resolve(PLUGIN_ROOT, '..', `${path.basename(PLUGIN_ROOT)}_
 const APP_DATA_DIR = path.join(ENV_ROOT, 'appdata');
 const BRIDGE_DIR = path.join(APP_DATA_DIR, 'bridge');
 const PORT = 47821;
-const TASK_NAME = 'AibaiIIUPetLauncher';
+const TASK_NAME = 'AntigravityPetLauncher';
 
 function isEnLocale() {
   try {
