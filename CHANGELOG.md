@@ -2,6 +2,12 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
+## [1.0.5] - 2026-12-12
+
+### Added / 新增
+- **Custom Pet Name & Custom AI Persona with One-Click Copy Template (`Section 1.3`)**: Added a Pet Name input (`PetName`) and multi-line Custom AI Persona box (`CustomPersona`) in the Control Panel, along with a structured bilingual/skin-aware starter persona template (`BuildPersonaTemplate`) and three action buttons: **📋 Copy Persona Template** (one-click clipboard copy), **📝 Fill Template**, and **🧹 Reset Default**.
+- **End-to-End Name & Persona Prompt Injection**: Wired `PetName` and `CustomPersona` into startup greetings, fallback bubble titles, HTTP `/health` telemetry (`customPersonaEnabled`), and all `scripts/agy-ai-bridge.mjs` AI prompts (`getPersonaProfile`) plus chat reply headers.
+
 ## [1.0.4] - 2026-12-06
 
 ### Improved & Fixed / 优化与修复

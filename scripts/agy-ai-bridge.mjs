@@ -376,31 +376,55 @@ function stripAllTags(text) {
 
 function getPersonaProfile(reqObj = {}) {
   const isAgy = !String(reqObj.activeSkin || 'antigravity').toLowerCase().includes('dango');
+  const petName = String(reqObj.petName || '').trim() || (isAgy ? 'Antigravity' : 'AibaiIIU');
+  const customPersona = String(reqObj.customPersona || '').trim();
+  const icon = isAgy ? '☕' : '🍵';
+
+  if (customPersona) {
+    const customEnPrompt = `Your name is "${petName}". Strictly follow this custom persona:\n${customPersona}`;
+    const customZhPrompt = `你的名字叫「${petName}」。请严格遵循以下用户自定义人设进行互动：\n${customPersona}`;
+    return {
+      isAgy,
+      petName,
+      icon,
+      exploreEn: customEnPrompt,
+      exploreZh: customZhPrompt,
+      roastEn: customEnPrompt,
+      roastZh: customZhPrompt,
+      chatEn: customEnPrompt,
+      chatZh: customZhPrompt,
+      customEn: customEnPrompt,
+      customZh: customZhPrompt
+    };
+  }
+
   if (isAgy) {
     return {
       isAgy: true,
-      icon: '☕',
-      exploreEn: 'You are the Antigravity Desktop Pet inside a pearlescent aurora zero-gravity stasis pod (witty, sharp, coffee-powered AI companion).',
-      exploreZh: '你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠（性格机敏灵动、爱喝现磨咖啡、细腻敏锐、幽默有梗）。',
-      roastEn: 'You are the levitating Antigravity Desktop Pet inside a pearlescent aurora pod (witty, perceptive, coffee-powered).',
-      roastZh: '你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠（性格机敏灵动、爱喝现磨咖啡、敏锐聪明、幽默有梗）。',
-      chatEn: 'You are the levitating Antigravity Desktop Pet inside a pearlescent aurora pod (witty, kind, coffee-powered).',
-      chatZh: '你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠（性格机敏灵动、爱喝现磨咖啡、敏锐贴心、幽默有梗）。',
-      customEn: 'You are the levitating Antigravity Desktop Pet inside a pearlescent aurora pod, witty and coffee-powered.',
-      customZh: '你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠，性格机敏灵动、爱喝现磨咖啡、幽默有梗。'
+      petName,
+      icon,
+      exploreEn: `Your name is "${petName}". You are the Antigravity Desktop Pet inside a pearlescent aurora zero-gravity stasis pod (witty, sharp, coffee-powered AI companion).`,
+      exploreZh: `你的名字叫「${petName}」，你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠（性格机敏灵动、爱喝现磨咖啡、细腻敏锐、幽默有梗）。`,
+      roastEn: `Your name is "${petName}". You are the levitating Antigravity Desktop Pet inside a pearlescent aurora pod (witty, perceptive, coffee-powered).`,
+      roastZh: `你的名字叫「${petName}」，你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠（性格机敏灵动、爱喝现磨咖啡、敏锐聪明、幽默有梗）。`,
+      chatEn: `Your name is "${petName}". You are the levitating Antigravity Desktop Pet inside a pearlescent aurora pod (witty, kind, coffee-powered).`,
+      chatZh: `你的名字叫「${petName}」，你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠（性格机敏灵动、爱喝现磨咖啡、敏锐贴心、幽默有梗）。`,
+      customEn: `Your name is "${petName}". You are the levitating Antigravity Desktop Pet inside a pearlescent aurora pod, witty and coffee-powered.`,
+      customZh: `你的名字叫「${petName}」，你是用户的珠光极光白悬浮休眠舱 Antigravity 全息小AI桌宠，性格机敏灵动、爱喝现磨咖啡、幽默有梗。`
     };
   }
   return {
     isAgy: false,
-    icon: '🍵',
-    exploreEn: 'You are Classic Amber Dango inside a retro warm-tea brown stasis pod (cozy, witty, warm-tea-loving AI companion).',
-    exploreZh: '你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠（性格佛系慵懒、爱喝暖茶、细腻敏锐、幽默有梗）。',
-    roastEn: 'You are the cozy Classic Amber Dango inside a warm-tea pod (witty, perceptive, loves warm tea).',
-    roastZh: '你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠（性格佛系慵懒、爱喝暖茶、敏锐聪明、幽默有梗）。',
-    chatEn: 'You are the cozy Classic Amber Dango inside a warm-tea pod (witty, kind, loves warm tea).',
-    chatZh: '你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠（性格佛系慵懒、爱喝暖茶、敏锐贴心、幽默有梗）。',
-    customEn: 'You are Classic Amber Dango inside a warm-tea stasis pod, cozy, witty, and warm-tea loving.',
-    customZh: '你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠，性格佛系慵懒、爱喝热茶、幽默有梗。'
+    petName,
+    icon,
+    exploreEn: `Your name is "${petName}". You are Classic Amber Dango inside a retro warm-tea brown stasis pod (cozy, witty, warm-tea-loving AI companion).`,
+    exploreZh: `你的名字叫「${petName}」，你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠（性格佛系慵懒、爱喝暖茶、细腻敏锐、幽默有梗）。`,
+    roastEn: `Your name is "${petName}". You are the cozy Classic Amber Dango inside a warm-tea pod (witty, perceptive, loves warm tea).`,
+    roastZh: `你的名字叫「${petName}」，你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠（性格佛系慵懒、爱喝暖茶、敏锐聪明、幽默有梗）。`,
+    chatEn: `Your name is "${petName}". You are the cozy Classic Amber Dango inside a warm-tea pod (witty, kind, loves warm tea).`,
+    chatZh: `你的名字叫「${petName}」，你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠（性格佛系慵懒、爱喝暖茶、敏锐贴心、幽默有梗）。`,
+    customEn: `Your name is "${petName}". You are Classic Amber Dango inside a warm-tea stasis pod, cozy, witty, and warm-tea loving.`,
+    customZh: `你的名字叫「${petName}」，你是用户的暖茶色休眠舱琥珀全息小团子AI桌宠，性格佛系慵懒、爱喝热茶、幽默有梗。`
   };
 }
 
@@ -726,7 +750,7 @@ ${radarBrief}
     : (en ? ` [${badge} | Mem ${sessionCtx.recentTurns.length}/${threshold}]` : ` [${badge} | 记忆 ${sessionCtx.recentTurns.length}/${threshold}]`);
 
   const outObj = {
-    title: (isRoast ? (en ? '👀 Screen Vision' : '👀 看屏锐评') : (en ? '💬 Pet Reply' : '💬 桌宠回复')) + tagSuffix,
+    title: (isRoast ? (en ? '👀 Screen Vision' : '👀 看屏锐评') : `💬 ${persona.petName}`) + tagSuffix,
     text: replyText,
     memoryStats: { turns: sessionCtx.recentTurns.length, compacts: sessionCtx.compactCount },
     timestamp: Date.now()

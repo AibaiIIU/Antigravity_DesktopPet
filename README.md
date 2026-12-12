@@ -1,4 +1,4 @@
-# 🚀 Antigravity_DesktopPet (v1.0.4)
+# 🚀 Antigravity_DesktopPet (v1.0.5)
 
 **[English](README.md) | [简体中文](README_ZH.md)**
 
@@ -8,7 +8,7 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 
 ---
 
-## ✨ Key Features (v1.0.4)
+## ✨ Key Features (v1.0.5)
 
 1. **Official Antigravity Logo Skin & Separate Theme Worlds**
    - **`Antigravity` Default Skin (Pearlescent Aurora Pod & Prism UI)**: Inspired by the **Antigravity CLI / IDE 4-color levitating arch** inside a sculpted **5-tone pearlescent stasis capsule** with iridescent aurora cap/base trim, paired with soft pearl-lavender gradients and **prism-aurora outer borders** across the speech bubble, hover quick bar, inline chat box, and Control Panel, powered by **☕ Coffee** & **Quota Energy**.
@@ -42,7 +42,8 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
    - Click **🧭 Explore** so the pet autonomously browses your configured folders (`Desktop` + workspace roots) and maintains `knowledge-notebook.md`.
    - Use `/compact` (manually or automatically every `N` turns), `/explore`, `/memory`, `/clear` in the inline chat box.
 
-5. **Quota / Tea Energy Mechanics & Bilingual UI (`EN / 中文`)**
+5. **Custom Pet Name & AI Persona Template + Bilingual UI (`EN / 中文`)**
+   - Customize your pet's **Name** and **AI Persona** in Settings (`Section 1.3`), complete with a structured starter template and one-click **📋 Copy Persona Template** / **📝 Fill Template** / **🧹 Reset Default** buttons (leaving empty uses the built-in skin persona).
    - Max `200` Energy (`+10` per cup of Coffee in Antigravity theme, or Warm Tea in Classic Dango theme). Spent by interactions (`Chat -5`, `Screen Roast -8`, `Explore -12`, `/compact -4`, `Co-work Ready -3`). Hits `0` -> enters `Blocked` strike state until refilled!
    - Instant English / Simplified Chinese UI & AI prompt switching in Settings.
 
@@ -54,7 +55,7 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 ## ⚡ Quick Start (Windows 10 / 11)
 
 ### Option A: One-Click Portable Install (Recommended for Antigravity IDE/CLI Integration)
-1. Download and unzip the latest release package (`Antigravity_DesktopPet_v1.0.4_Windows.zip`), or clone this repository.
+1. Download and unzip the latest release package (`Antigravity_DesktopPet_v1.0.5_Windows.zip`), or clone this repository.
 2. Run in PowerShell:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\install-portable.ps1"

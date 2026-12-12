@@ -1,4 +1,4 @@
-# 🚀 Antigravity_DesktopPet (v1.0.4)
+# 🚀 Antigravity_DesktopPet (v1.0.5)
 
 **[English](README.md) | [简体中文](README_ZH.md)**
 
@@ -8,7 +8,7 @@
 
 ---
 
-## ✨ v1.0.4 核心特性
+## ✨ v1.0.5 核心特性
 
 1. **全新 Antigravity 官方拱门 Logo 主形象（珠光极光白多色渐层休眠舱 + 虹彩边框 UI）**
    - **`Antigravity` 默认主形象（珠光极光舱 + 渐层渐变 UI）**：参考 **Antigravity CLI / IDE 四色悬浮拱门 Logo** 绘制，搭载**五阶近似云瓷/冰蓝/珠光白立体阴影休眠舱**与顶底**虹彩渐层镶边**，配套上方的**珠光渐变 + 四色棱镜描边消息气泡**、**极光渐层悬停快捷操作栏**、**聊天框**及**珠光极光控制台界面与现代字体**，使用**☕ 现磨咖啡 & 额度值**作为能量体系。
@@ -42,7 +42,8 @@
    - 点击 **🧭 探索**，桌宠会自主浏览桌面与设定目录中的文档并维护 `knowledge-notebook.md`；支持 `/compact` 自动/手动压缩上下文。
    - 投喂一杯咖啡/暖茶 `+10` 点能量（上限 `200`）；陪聊 `-5`、看屏 `-8`、探索 `-12`、压缩 `-4`、协同收工 `-3`，**归零立即掀桌罢工**，直到补充咖啡/热茶！
 
-5. **中/英双语即时切换 + 本地自定义形象上传 `(测试中 · Beta)`**
+5. **自定义宠物名字与 AI 人设模板 + 中/英双语切换 + 本地传图 `(测试中 · Beta)`**
+   - 控制台 `1.3` 区支持自定义**宠物名字**与多行 **AI 人设**，提供中英双语初始人设模板及 **📋 一键复制人设模板** / **📝 填入初始模板** / **🧹 恢复默认人设** 按钮（留空即沿用当前形象自带人设）。
    - 设置台首栏支持一键切换 **🇨🇳 简体中文 / 🇺🇸 English**，同步切换全部 UI 文本与 AI 回复语言。
    - 支持直接上传透明 `.png` 单图或 `4×7` 序列帧精灵图 `*_sheet.png`，详情见 **[docs/CUSTOM_SKIN_SPEC.md](docs/CUSTOM_SKIN_SPEC.md)** *（注：上传形象功能目前尚在测试中，可能存在 Bug）*。
 
@@ -51,7 +52,7 @@
 ## ⚡ 快速开始 (Windows 10 / 11)
 
 ### 方式一：一键便携安装并自动关联 Antigravity 插件（推荐）
-1. 下载解压 Release 压缩包 `Antigravity_DesktopPet_v1.0.4_Windows.zip` 或克隆本仓库。
+1. 下载解压 Release 压缩包 `Antigravity_DesktopPet_v1.0.5_Windows.zip` 或克隆本仓库。
 2. 在项目根目录执行 PowerShell 安装命令：
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\install-portable.ps1"

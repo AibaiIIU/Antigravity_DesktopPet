@@ -66,10 +66,12 @@ namespace AibaiIIUPet
         public string EphemeralCleanupMode { get; set; } // archive | keep | delete
         public string ActiveSkin { get; set; }           // antigravity | classic_dango | custom:<file.png>
         public string Language { get; set; }             // zh | en
+        public string CustomPersona { get; set; }        // 自定义 AI 人设提示词（留空则使用当前皮肤内置人设）
 
         public PetConfig()
         {
             PetName = "Antigravity";
+            CustomPersona = "";
             Left = -1;
             Top = -1;
             Scale = 1.0;
@@ -1621,6 +1623,9 @@ namespace AibaiIIUPet
         private ComboBox _modeLockBox;
         private ComboBox _outfitBox;
         private ComboBox _cleanupModeBox;
+        private TextBox _petNameBox;
+        private TextBox _personaBox;
+        private TextBlock _personaStatusTxt;
         private CheckBox _autoRoamChk;
         private TextBox _rootsBox;
         private TextBox _apiUrlBox;
@@ -1733,8 +1738,8 @@ namespace AibaiIIUPet
             headerStack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.4 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
-                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.4 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
+                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.5 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
+                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.5 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(isAgyTheme
@@ -1868,6 +1873,76 @@ namespace AibaiIIUPet
             SelectComboByTag(_outfitBox, _cfg.SeasonOutfit ?? "winter");
             stack.Children.Add(_outfitBox);
 
+            // 1.3 自定义宠物名字 & 自定义 AI 人设（支持一键复制初始模板）
+            stack.Children.Add(MakeLabel(I18n.T(L, "1.3 宠物名字 & 自定义 AI 人设", "1.3 Custom Pet Name & AI Persona")));
+            _petNameBox = new TextBox
+            {
+                Text = string.IsNullOrWhiteSpace(_cfg.PetName) ? "Antigravity" : _cfg.PetName.Trim(),
+                Margin = new Thickness(0, 4, 0, 8),
+                Padding = new Thickness(5),
+                ToolTip = I18n.T(L, "桌宠显示名字与 AI 自称（例如 Antigravity / AibaiIIU / 小助手）", "Pet display name & AI self-name")
+            };
+            stack.Children.Add(_petNameBox);
+
+            var personaBtnRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 2) };
+            personaBtnRow.Children.Add(MakeActionBtn(I18n.T(L, "📋 一键复制人设模板", "📋 Copy Persona Template"), (s, e) =>
+            {
+                string tpl = BuildPersonaTemplate(L, isAgyTheme, _petNameBox != null ? _petNameBox.Text : _cfg.PetName);
+                try
+                {
+                    System.Windows.Clipboard.SetText(tpl);
+                    if (_personaStatusTxt != null)
+                        _personaStatusTxt.Text = I18n.T(L, "✅ 初始人设模板已复制到剪贴板！可直接 Ctrl+V 粘贴到下方框内或其它工具里修改。", "✅ Persona template copied to clipboard! Paste with Ctrl+V to customize.");
+                }
+                catch
+                {
+                    if (_personaStatusTxt != null)
+                        _personaStatusTxt.Text = I18n.T(L, "⚠️ 剪贴板正被占用，请点右侧「📝 填入初始模板」直接使用。", "⚠️ Clipboard busy — click '📝 Fill Template' instead.");
+                }
+            }));
+            personaBtnRow.Children.Add(MakeActionBtn(I18n.T(L, "📝 填入初始模板", "📝 Fill Template"), (s, e) =>
+            {
+                string tpl = BuildPersonaTemplate(L, isAgyTheme, _petNameBox != null ? _petNameBox.Text : _cfg.PetName);
+                if (_personaBox != null)
+                {
+                    _personaBox.Text = tpl;
+                    _personaBox.Focus();
+                }
+                if (_personaStatusTxt != null)
+                    _personaStatusTxt.Text = I18n.T(L, "📝 已将初始模板填入下方人设框，自由修改后点底部的「💾 保存并应用」即可生效。", "📝 Template loaded below — edit freely and click '💾 Save & Apply'.");
+            }));
+            personaBtnRow.Children.Add(MakeActionBtn(I18n.T(L, "🧹 恢复默认人设", "🧹 Reset Default"), (s, e) =>
+            {
+                if (_personaBox != null) _personaBox.Text = "";
+                if (_personaStatusTxt != null)
+                    _personaStatusTxt.Text = I18n.T(L, "🔄 已清空自定义人设，保存后将恢复当前形象默认人设。", "🔄 Cleared custom persona — built-in skin persona will apply after saving.");
+            }));
+            stack.Children.Add(personaBtnRow);
+
+            _personaStatusTxt = new TextBlock
+            {
+                Text = I18n.T(L,
+                    "💡 可点击上方「📋 一键复制人设模板」快速参考格式；下方人设框留空则自动沿用当前形象自带人设。",
+                    "💡 Click '📋 Copy Persona Template' to grab the starter format; leave blank to keep the built-in skin persona."),
+                FontSize = 10.8,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 4),
+                Foreground = skinTipBrush
+            };
+            stack.Children.Add(_personaStatusTxt);
+
+            _personaBox = new TextBox
+            {
+                Text = _cfg.CustomPersona ?? "",
+                AcceptsReturn = true,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Height = 92,
+                Margin = new Thickness(0, 2, 0, 10),
+                Padding = new Thickness(5)
+            };
+            stack.Children.Add(_personaBox);
+
             // 2. 引擎与分场景独立模型选择器
             stack.Children.Add(MakeLabel(I18n.T(L, "2. 看屏锐评 & 对话 AI 额度通道选择", "2. AI Backend & Quota Channel")));
             _roastEngineBox = new ComboBox { Margin = new Thickness(0, 4, 0, 8), Padding = new Thickness(5) };
@@ -1994,7 +2069,7 @@ namespace AibaiIIUPet
                 var inputFg = new SolidColorBrush(System.Windows.Media.Color.FromRgb(30, 41, 59));
                 var inputBorder = new SolidColorBrush(System.Windows.Media.Color.FromRgb(199, 214, 242));
                 var caretBlue = new SolidColorBrush(System.Windows.Media.Color.FromRgb(59, 130, 246));
-                foreach (var tb in new TextBox[] { _rootsBox, _apiUrlBox, _apiModelBox })
+                foreach (var tb in new TextBox[] { _petNameBox, _personaBox, _rootsBox, _apiUrlBox, _apiModelBox })
                 {
                     tb.Background = inputBg;
                     tb.Foreground = inputFg;
@@ -2368,6 +2443,38 @@ namespace AibaiIIUPet
             return baseId + "-" + effort;
         }
 
+        private static string BuildPersonaTemplate(string lang, bool isAgyTheme, string petName)
+        {
+            string name = string.IsNullOrWhiteSpace(petName)
+                ? (isAgyTheme ? "Antigravity" : "AibaiIIU")
+                : petName.Trim();
+            if (isAgyTheme)
+            {
+                return I18n.T(lang,
+                    "【角色名称】" + name + "\r\n" +
+                    "【外貌与所在】珠光极光白悬浮休眠舱内的四色全息 AI 桌宠\r\n" +
+                    "【性格特征】机敏灵动、细心靠谱、毒舌中带着关心\r\n" +
+                    "【说话风格】简短轻快、有梗但不啰嗦，会结合电脑屏幕和手账内容回应\r\n" +
+                    "【专属口头禅/偏好】爱喝现磨咖啡攒额度，任务搞定爱举香槟庆祝",
+                    "[Name] " + name + "\r\n" +
+                    "[Appearance & Pod] 4-color levitating hologram inside a pearlescent aurora stasis pod\r\n" +
+                    "[Personality] Sharp, witty, attentive, playfully teasing yet genuinely helpful\r\n" +
+                    "[Speaking Style] Crisp and breezy; references screen context & notebook naturally\r\n" +
+                    "[Catchphrases & Rules] Fueled by freshly brewed coffee (Quota Energy); celebrates wins with champagne");
+            }
+            return I18n.T(lang,
+                "【角色名称】" + name + "\r\n" +
+                "【外貌与所在】复古暖茶色悬浮休眠舱里的琥珀全息小团子\r\n" +
+                "【性格特征】佛系慵懒、敏锐温柔、幽默有梗\r\n" +
+                "【说话风格】语气温软带点吐槽，会结合桌面内容和资料圈手账聊天\r\n" +
+                "【专属口头禅/偏好】爱喝暖茶攒茶力，工程模式爱看示波器与透镜光路，完成任务举香槟庆祝",
+                "[Name] " + name + "\r\n" +
+                "[Appearance & Pod] Translucent amber dango hologram inside a retro warm-tea stasis pod\r\n" +
+                "[Personality] Cozy, laid-back, perceptive, warm with gentle humor\r\n" +
+                "[Speaking Style] Relaxed and friendly; weaves in screen observations & notebook notes\r\n" +
+                "[Catchphrases & Rules] Loves warm tea (Tea Energy); enjoys oscilloscope & optics lab; celebrates wins with champagne");
+        }
+
         private void OnSaveClick(object sender, RoutedEventArgs e)
         {
             var langItem = _langBox.SelectedItem as ComboBoxItem;
@@ -2380,6 +2487,8 @@ namespace AibaiIIUPet
 
             _cfg.Language = langItem != null ? Convert.ToString(langItem.Tag) : "zh";
             _cfg.ActiveSkin = skinItem != null ? Convert.ToString(skinItem.Tag) : "antigravity";
+            _cfg.PetName = (_petNameBox != null && !string.IsNullOrWhiteSpace(_petNameBox.Text)) ? _petNameBox.Text.Trim() : "Antigravity";
+            _cfg.CustomPersona = _personaBox != null ? (_personaBox.Text ?? "").Trim() : "";
             _cfg.ManualModeLock = modeItem != null ? Convert.ToString(modeItem.Tag) : "auto";
             _cfg.RoastEngine = engItem != null ? Convert.ToString(engItem.Tag) : "agy_local";
             _cfg.VisionModel = ComposeAgyModelId(_visionModelBox, _visionEffortBox, "gemini-4-hydrogen-low");
@@ -3034,8 +3143,9 @@ namespace AibaiIIUPet
             _backgroundMonitorTimer.Tick += OnBackgroundMonitorTick;
             _backgroundMonitorTimer.Start();
 
+            string displayName = string.IsNullOrWhiteSpace(_config.PetName) ? "Antigravity" : _config.PetName.Trim();
             ShowBubble(
-                T("🚀 Antigravity 桌宠已上线", "🚀 Antigravity Desktop Pet Ready"),
+                T("🚀 " + displayName + " 已上线", "🚀 " + displayName + " Ready"),
                 T("已启用" + (IsAgyTheme() ? "珠光极光悬浮舱 & 咖啡额度" : "暖茶休眠舱") + "！点「🧭探索」整理资料圈，右键或 ⚙️ 可传自定义形象与切换双语~",
                   (IsAgyTheme() ? "Pearlescent Aurora Pod & Coffee Quota active!" : "Warm Tea Pod active!") + " Hover for Explore / Chat, or open ⚙️ for skins & EN/ZH."),
                 9);
@@ -3671,6 +3781,8 @@ namespace AibaiIIUPet
                     File.WriteAllText(reqFile, ser.Serialize(new
                     {
                         mode = mode,
+                        petName = string.IsNullOrWhiteSpace(_config.PetName) ? "Antigravity" : _config.PetName.Trim(),
+                        customPersona = (_config.CustomPersona ?? "").Trim(),
                         language = string.IsNullOrWhiteSpace(_config.Language) ? "zh" : _config.Language,
                         activeSkin = string.IsNullOrWhiteSpace(_config.ActiveSkin) ? "antigravity" : _config.ActiveSkin,
                         prompt = prompt,
@@ -3814,7 +3926,8 @@ namespace AibaiIIUPet
         public void ShowBubble(string title, string body, int autoHideSec = 10)
         {
             if (string.Equals(_config.BubbleMode, "off", StringComparison.OrdinalIgnoreCase)) return;
-            _bubbleTitleText.Text = string.IsNullOrWhiteSpace(title) ? "🚀 Antigravity" : title;
+            string fallbackName = string.IsNullOrWhiteSpace(_config.PetName) ? "Antigravity" : _config.PetName.Trim();
+            _bubbleTitleText.Text = string.IsNullOrWhiteSpace(title) ? ("🚀 " + fallbackName) : title;
             _bubbleBodyText.Text = body ?? "";
             _bubbleBorder.Visibility = Visibility.Visible;
             if (_bubbleHideTimer != null)
@@ -3992,8 +4105,9 @@ namespace AibaiIIUPet
                     {
                         ok = true,
                         running = true,
-                        version = "1.0.4",
+                        version = "1.0.5",
                         petName = _config.PetName,
+                        customPersonaEnabled = !string.IsNullOrWhiteSpace(_config.CustomPersona),
                         activeSkin = _config.ActiveSkin,
                         language = _config.Language,
                         state = GetEffectiveState().ToString().ToLowerInvariant(),
