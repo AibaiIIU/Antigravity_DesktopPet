@@ -877,14 +877,58 @@ async function main() {
 
   if (mode === 'memory_status') {
     const nb = loadNotebook();
-    const summary = sessionCtx.compactedSummary
-      ? `${en ? `Compact Summary (#${sessionCtx.compactCount})` : `核心压缩记忆(#${sessionCtx.compactCount})`}：${sessionCtx.compactedSummary.slice(0, 110)}...`
-      : (en ? 'No /compact run yet.' : '尚未触发过 /compact 压缩');
+    const pad2 = (n) => String(n).padStart(2, '0');
+    const formatTs = (ms) => {
+      const d = new Date(ms);
+      return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    };
+    const lastExploreStr = sessionCtx.lastExploreAt > 0
+      ? formatTs(sessionCtx.lastExploreAt)
+      : (en ? 'Never' : '未探索');
+
+    const overviewSection = en
+      ? [
+          '【Overview】',
+          `- Active Turns: ${sessionCtx.recentTurns.length}  |  Total Turns: ${sessionCtx.totalTurns}`,
+          `- /compact Count: ${sessionCtx.compactCount}  |  Last Explore: ${lastExploreStr}`,
+          `- Knowledge Notebook: ${nb ? `${nb.length} chars` : 'Empty'}`
+        ].join('\n')
+      : [
+          '【记忆总览】',
+          `- 活跃上下文：${sessionCtx.recentTurns.length} 轮  |  累计对话：${sessionCtx.totalTurns} 轮`,
+          `- /compact 压缩次数：${sessionCtx.compactCount} 次  |  最近探索：${lastExploreStr}`,
+          `- 《资料圈手账》字数：${nb ? `${nb.length} 字` : '未建立'}`
+        ].join('\n');
+
+    const compactedSection = en
+      ? `【Compacted Long-Term Memory (#${sessionCtx.compactCount})】\n${sessionCtx.compactedSummary || 'No /compact summary yet.'}`
+      : `【核心压缩长期记忆 (#${sessionCtx.compactCount})】\n${sessionCtx.compactedSummary || '尚未触发过 /compact 压缩，积攒几轮对话后可点击压缩提炼长期记忆~'}`;
+
+    const recentList = sessionCtx.recentTurns.length > 0
+      ? sessionCtx.recentTurns.map((t, idx) => {
+          const kind = t.type === 'roast'
+            ? (en ? `Screen: ${t.window || 'Desktop'}` : `看屏: ${t.window || '桌面'}`)
+            : (en ? 'Chat' : '对话');
+          const lines = [`${idx + 1}. [${t.time || '--:--'}] (${kind})`];
+          if (t.user) lines.push(`   ${en ? 'User' : '你'}: ${t.user}`);
+          if (t.assistant) lines.push(`   ${en ? 'Pet' : '回应'}: ${t.assistant}`);
+          return lines.join('\n');
+        }).join('\n\n')
+      : (en ? 'No active recent turns yet.' : '当前暂无活跃短期会话记录。');
+    const recentSection = en
+      ? `【Recent Active Context (${sessionCtx.recentTurns.length})】\n${recentList}`
+      : `【最近活跃上下文 (${sessionCtx.recentTurns.length} 轮)】\n${recentList}`;
+
+    const notebookSection = en
+      ? `【Knowledge Notebook】\n${nb || 'Not built yet. Click "🧭 Explore" to scan your workspace into a structured notebook.'}`
+      : `【资料圈手账】\n${nb || '尚未生成手账，点击快捷栏「🧭探索」即可自动翻阅整理资料圈哦~'}`;
+
     await postToPet('/roast', {
+      display: 'memory_panel',
       title: en
-        ? `🧠 Memory (${sessionCtx.recentTurns.length} turns | Notebook ${nb ? nb.length + ' chars' : 'empty'})`
-        : `🧠 会话记忆 (${sessionCtx.recentTurns.length}轮活跃 | 手账${nb ? nb.length + '字' : '未建'})`,
-      text: `${summary}`
+        ? `🧠 Memory & Notebook (${sessionCtx.recentTurns.length} active · ${sessionCtx.compactCount} compacts · Notebook ${nb ? nb.length + ' chars' : 'empty'})`
+        : `🧠 会话记忆与手账 (${sessionCtx.recentTurns.length}轮活跃 · 压缩${sessionCtx.compactCount}次 · 手账${nb ? nb.length + '字' : '未建'})`,
+      text: [overviewSection, compactedSection, recentSection, notebookSection].join('\n\n')
     });
     return;
   }

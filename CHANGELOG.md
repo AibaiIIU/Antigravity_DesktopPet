@@ -2,11 +2,15 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
-## [1.0.5] - 2026-12-12
+## [1.0.5] - 2026-12-13
 
 ### Added / 新增
 - **Custom Pet Name & Custom AI Persona with One-Click Copy Template (`Section 1.3`)**: Added a Pet Name input (`PetName`) and multi-line Custom AI Persona box (`CustomPersona`) in the Control Panel, along with a structured bilingual/skin-aware starter persona template (`BuildPersonaTemplate`) and three action buttons: **📋 Copy Persona Template** (one-click clipboard copy), **📝 Fill Template**, and **🧹 Reset Default**.
 - **End-to-End Name & Persona Prompt Injection**: Wired `PetName` and `CustomPersona` into startup greetings, fallback bubble titles, HTTP `/health` telemetry (`customPersonaEnabled`), and all `scripts/agy-ai-bridge.mjs` AI prompts (`getPersonaProfile`) plus chat reply headers.
+- **Side-Docked Scrollable Memory & Notebook Panel (`MemoryStatusWindow`)**: Upgraded **🧠 Memory Status** (`/memory`) from a tiny overhead bubble into a spacious floating card docked left or right beside the pet based on available `WorkArea` space, showing full non-truncated overview metrics, compacted memory, active turns, and Knowledge Notebook with scrollable text selection and header actions (**🔄 Refresh**, **📋 Copy**, **✕ / Esc**).
+
+### Improved & Fixed / 优化与修复
+- **Auto-Idle After Celebration (`PetState.Ready`)**: Added automatic expiration (`EnterReadyState`) so celebration poses smoothly return to `Idle` after **12 seconds** on task completion or Pomodoro completion and **8 seconds** after feeding coffee/tea (explicit manual `Ready` pose lock still stays active until unlocked).
 
 ## [1.0.4] - 2026-12-06
 

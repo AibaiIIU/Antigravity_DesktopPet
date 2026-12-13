@@ -2534,6 +2534,267 @@ namespace AibaiIIUPet
     }
 
     // =========================================================================
+    // 记忆与手账侧边大弹窗（智能探测桌宠左右余量、支持滚轮/滚动条长文阅读与划词复制）
+    // =========================================================================
+    internal class MemoryStatusWindow : Window
+    {
+        private readonly MainPetWindow _owner;
+        private Border _outerBorder;
+        private TextBlock _titleText;
+        private Border _divider;
+        private System.Windows.Controls.TextBox _bodyBox;
+        private TextBlock _footerHint;
+        private Button _refreshBtn;
+        private Button _copyBtn;
+        private Button _closeBtn;
+        private DispatcherTimer _copyResetTimer;
+        private bool _isClosing = false;
+
+        public MemoryStatusWindow(MainPetWindow owner)
+        {
+            _owner = owner;
+            Title = "Memory & Notebook";
+            WindowStyle = WindowStyle.None;
+            AllowsTransparency = true;
+            Background = System.Windows.Media.Brushes.Transparent;
+            ShowInTaskbar = false;
+            ResizeMode = ResizeMode.NoResize;
+            SizeToContent = SizeToContent.Height;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Width = 380;
+
+            BuildUi();
+
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape) Hide();
+            };
+            Closing += (s, e) => { _isClosing = true; };
+        }
+
+        public bool IsDisposedWindow { get { return _isClosing; } }
+
+        private Button MakeHeaderBtn(string content, RoutedEventHandler onClick)
+        {
+            var btn = new Button
+            {
+                Content = content,
+                FontSize = 11.5,
+                Padding = new Thickness(6, 2, 6, 2),
+                Margin = new Thickness(4, 0, 0, 0),
+                BorderThickness = new Thickness(1),
+                Cursor = Cursors.Hand
+            };
+            btn.Click += onClick;
+            return btn;
+        }
+
+        private void BuildUi()
+        {
+            _outerBorder = new Border
+            {
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(2.0),
+                Padding = new Thickness(14, 11, 14, 11),
+                Margin = new Thickness(8)
+            };
+
+            var root = new StackPanel();
+
+            var headerDock = new DockPanel { LastChildFill = true, Margin = new Thickness(0, 0, 0, 6) };
+            var btnPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+
+            _refreshBtn = MakeHeaderBtn("🔄", (s, e) =>
+            {
+                if (_owner != null) _owner.TriggerMemoryAction("memory_status");
+            });
+            _copyBtn = MakeHeaderBtn("📋", (s, e) => CopyBodyToClipboard());
+            _closeBtn = MakeHeaderBtn("✕", (s, e) => Hide());
+
+            btnPanel.Children.Add(_refreshBtn);
+            btnPanel.Children.Add(_copyBtn);
+            btnPanel.Children.Add(_closeBtn);
+            DockPanel.SetDock(btnPanel, Dock.Right);
+            headerDock.Children.Add(btnPanel);
+
+            _titleText = new TextBlock
+            {
+                Text = "🧠 Memory Status",
+                FontSize = 13.0,
+                FontWeight = FontWeights.Bold,
+                TextWrapping = TextWrapping.Wrap,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            headerDock.Children.Add(_titleText);
+            root.Children.Add(headerDock);
+
+            _divider = new Border
+            {
+                Height = 1,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            root.Children.Add(_divider);
+
+            _bodyBox = new System.Windows.Controls.TextBox
+            {
+                IsReadOnly = true,
+                IsReadOnlyCaretVisible = false,
+                BorderThickness = new Thickness(0),
+                Background = System.Windows.Media.Brushes.Transparent,
+                TextWrapping = TextWrapping.Wrap,
+                AcceptsReturn = true,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                FontSize = 12.5,
+                Padding = new Thickness(2, 2, 6, 4),
+                MinHeight = 130,
+                MaxHeight = 420
+            };
+            root.Children.Add(_bodyBox);
+
+            _footerHint = new TextBlock
+            {
+                FontSize = 10.5,
+                Margin = new Thickness(0, 6, 0, 0),
+                Opacity = 0.78
+            };
+            root.Children.Add(_footerHint);
+
+            _outerBorder.Child = root;
+            Content = _outerBorder;
+
+            _copyResetTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(1500) };
+            _copyResetTimer.Tick += (s, e) =>
+            {
+                _copyResetTimer.Stop();
+                if (_copyBtn != null) _copyBtn.Content = "📋";
+            };
+        }
+
+        private void CopyBodyToClipboard()
+        {
+            try
+            {
+                string full = (_titleText != null ? _titleText.Text + "\r\n\r\n" : "") + (_bodyBox != null ? (_bodyBox.Text ?? "") : "");
+                System.Windows.Clipboard.SetText(full);
+                if (_copyBtn != null) _copyBtn.Content = "✓";
+                if (_copyResetTimer != null)
+                {
+                    _copyResetTimer.Stop();
+                    _copyResetTimer.Start();
+                }
+            }
+            catch { }
+        }
+
+        public void ApplyTheme(bool agy, string lang)
+        {
+            bool en = string.Equals(lang, "en", StringComparison.OrdinalIgnoreCase);
+            var font = agy ? AuroraTheme.AgyFont : AuroraTheme.TeaFont;
+            this.FontFamily = font;
+
+            _outerBorder.Background = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 1,
+                    AuroraTheme.Stop(0.0, 250, 255, 255, 255),
+                    AuroraTheme.Stop(0.55, 250, 242, 247, 255),
+                    AuroraTheme.Stop(1.0, 250, 243, 238, 255))
+                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(248, 42, 31, 24));
+            _outerBorder.BorderBrush = agy
+                ? AuroraTheme.PrismBorderBrush()
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(218, 188, 154));
+            _outerBorder.BorderThickness = new Thickness(agy ? 2.0 : 1.8);
+            _outerBorder.Effect = agy ? AuroraTheme.CardShadow(12, 3, 0.22) : null;
+
+            _titleText.Foreground = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(37, 99, 235)
+                : System.Windows.Media.Color.FromRgb(253, 224, 71));
+            _titleText.FontFamily = font;
+
+            _divider.Background = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromArgb(140, 148, 163, 184)
+                : System.Windows.Media.Color.FromArgb(120, 218, 188, 154));
+
+            _bodyBox.Foreground = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(30, 41, 59)
+                : System.Windows.Media.Color.FromRgb(243, 226, 204));
+            _bodyBox.SelectionBrush = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(147, 197, 253)
+                : System.Windows.Media.Color.FromRgb(180, 120, 60));
+            _bodyBox.FontFamily = font;
+
+            _footerHint.Foreground = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(100, 116, 139)
+                : System.Windows.Media.Color.FromRgb(218, 188, 154));
+            _footerHint.FontFamily = font;
+            _footerHint.Text = en
+                ? "Scroll to read full log · Select text to copy · Esc or ✕ to close"
+                : "滚轮/滚动条查看全文 · 支持划词复制 · 按 Esc 或点 ✕ 关闭";
+
+            System.Windows.Media.Brush btnBg = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 0, 1,
+                    AuroraTheme.Stop(0.0, 255, 255, 255),
+                    AuroraTheme.Stop(1.0, 235, 242, 254))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(68, 49, 37));
+            var btnFg = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(30, 41, 59)
+                : System.Windows.Media.Color.FromRgb(243, 226, 204));
+            var btnBd = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(191, 210, 244)
+                : System.Windows.Media.Color.FromRgb(140, 104, 73));
+            foreach (var btn in new Button[] { _refreshBtn, _copyBtn, _closeBtn })
+            {
+                if (btn == null) continue;
+                btn.Background = btnBg;
+                btn.Foreground = btnFg;
+                btn.BorderBrush = btnBd;
+                btn.FontFamily = font;
+            }
+            _refreshBtn.ToolTip = en ? "Refresh memory status" : "刷新当前记忆与手账状态";
+            _copyBtn.ToolTip = en ? "Copy full memory report" : "一键复制完整记忆报告";
+            _closeBtn.ToolTip = en ? "Close panel (Esc)" : "关闭记忆面板 (Esc)";
+        }
+
+        public void UpdateContent(string title, string body)
+        {
+            if (_titleText != null) _titleText.Text = string.IsNullOrWhiteSpace(title) ? "🧠 Memory Status" : title;
+            if (_bodyBox != null)
+            {
+                _bodyBox.Text = body ?? "";
+                _bodyBox.ScrollToHome();
+            }
+        }
+
+        public void RepositionNearPet(double podLeft, double podRight, double podCenterY)
+        {
+            var wa = SystemParameters.WorkArea;
+            double spaceLeft = podLeft - wa.Left;
+            double spaceRight = wa.Right - podRight;
+            bool placeLeft = spaceLeft >= spaceRight;
+
+            double availSide = placeLeft ? spaceLeft : spaceRight;
+            double targetW = availSide >= 340
+                ? Math.Min(440, availSide - 18)
+                : Math.Min(400, wa.Width - 24);
+            Width = Math.Max(310, targetW);
+
+            if (_bodyBox != null)
+            {
+                _bodyBox.MaxHeight = Math.Min(450, Math.Max(220, wa.Height - 180));
+            }
+            UpdateLayout();
+
+            double panelW = ActualWidth > 0 ? ActualWidth : Width;
+            double panelH = ActualHeight > 0 ? ActualHeight : 340;
+            double gap = 4;
+
+            double rawLeft = placeLeft ? (podLeft - panelW - gap) : (podRight + gap);
+            Left = Math.Max(wa.Left + 8, Math.Min(wa.Right - panelW - 8, rawLeft));
+            Top = Math.Max(wa.Top + 10, Math.Min(wa.Bottom - panelH - 10, podCenterY - panelH / 2.0));
+        }
+    }
+
+    // =========================================================================
     // 高帧率零卡顿主悬浮窗（GPU 平滑悬浮 + 无软阴影 + Win32 轻量句柄缓存 + 后台异步截屏）
     // =========================================================================
     public class MainPetWindow : Window
@@ -2567,6 +2828,7 @@ namespace AibaiIIUPet
         private PetConfig _config;
         private PetState _liveAgentState = PetState.Idle;
         private DateTime _lastActivityUtc = DateTime.UtcNow;
+        private DateTime _readyExpireUtc = DateTime.MinValue;
 
         private readonly PixelCanvas _canvas = new PixelCanvas();
         private WriteableBitmap _wb;
@@ -2598,6 +2860,7 @@ namespace AibaiIIUPet
         private Button _settingsBtn;
         private Button _sendBtn;
         private bool _isSettingsOpen = false;
+        private MemoryStatusWindow _memoryWindow;
 
         // 双定时器分离：33ms GPU 平滑物理插值 + 3s 后台低优先级窗口巡检（彻底消除每秒 UI 卡顿！）
         private DispatcherTimer _smoothMotionTimer;
@@ -3057,6 +3320,10 @@ namespace AibaiIIUPet
             }
 
             UpdateTeaButtonVisual();
+            if (_memoryWindow != null && !_memoryWindow.IsDisposedWindow)
+            {
+                _memoryWindow.ApplyTheme(agy, _config != null ? _config.Language : "zh");
+            }
         }
 
         private void RefreshUiLanguage()
@@ -3161,6 +3428,7 @@ namespace AibaiIIUPet
             }
             catch { }
             try { if (_listener != null) _listener.Stop(); } catch { }
+            try { if (_memoryWindow != null && !_memoryWindow.IsDisposedWindow) _memoryWindow.Close(); } catch { }
             SaveConfig();
         }
 
@@ -3169,11 +3437,21 @@ namespace AibaiIIUPet
             const int WM_HOTKEY = 0x0312;
             if (msg == WM_HOTKEY && wParam.ToInt32() == HOTKEY_ID)
             {
-                if (Visibility == Visibility.Visible) Hide();
+                if (Visibility == Visibility.Visible)
+                {
+                    if (_memoryWindow != null && _memoryWindow.IsVisible) _memoryWindow.Hide();
+                    Hide();
+                }
                 else { Show(); Activate(); }
                 handled = true;
             }
             return IntPtr.Zero;
+        }
+
+        private void EnterReadyState(int durationSeconds)
+        {
+            _liveAgentState = PetState.Ready;
+            _readyExpireUtc = DateTime.UtcNow.AddSeconds(Math.Max(3, durationSeconds));
         }
 
         private PetState GetEffectiveState()
@@ -3189,6 +3467,13 @@ namespace AibaiIIUPet
 
             // 茶力耗尽时直接强制进入冒黑烟灵魂出窍掀键盘罢工形态！
             if (_config.TeaPower <= 0) return PetState.Blocked;
+
+            if (_liveAgentState == PetState.Ready && _readyExpireUtc > DateTime.MinValue && DateTime.UtcNow >= _readyExpireUtc)
+            {
+                _liveAgentState = PetState.Idle;
+                _readyExpireUtc = DateTime.MinValue;
+                _lastActivityUtc = DateTime.UtcNow;
+            }
 
             if (_liveAgentState == PetState.Idle && (DateTime.UtcNow - _lastActivityUtc).TotalMinutes >= 6)
                 return PetState.Nap;
@@ -3211,7 +3496,7 @@ namespace AibaiIIUPet
             // 2. 物理钟摆阻尼回正与待机屏幕自由漫游巡航
             if (!_isDragging)
             {
-                if (_config.AutoRoam && eff == PetState.Idle && _config.TeaPower > 0 && !_isSettingsOpen && !_petImage.IsMouseOver && !_hoverBar.IsMouseOver && !_chatInputPanel.IsVisible)
+                if (_config.AutoRoam && eff == PetState.Idle && _config.TeaPower > 0 && !_isSettingsOpen && !_petImage.IsMouseOver && !_hoverBar.IsMouseOver && !_chatInputPanel.IsVisible && (_memoryWindow == null || !_memoryWindow.IsVisible))
                 {
                     UpdateIdleRoaming();
                 }
@@ -3347,7 +3632,7 @@ namespace AibaiIIUPet
                 {
                     _pomodoroActive = false;
                     _pomoBtn.Content = T("🍅钟", "🍅Pomo");
-                    _liveAgentState = PetState.Ready;
+                    EnterReadyState(12);
                     ShowBubble(
                         T("🍅 番茄钟到点啦！", "🍅 Pomodoro Complete!"),
                         T("已经连续专注 " + _config.PomodoroMinutes + " 分钟啦，快喝杯" + DrinkZh() + "活动一下眼睛吧~ ☕",
@@ -3474,6 +3759,7 @@ namespace AibaiIIUPet
             _lastMouseScreenX = cur.X;
             _tiltAngle = Math.Max(-26.0, Math.Min(26.0, -vx * 1.35));
             _tiltTransform.Angle = _tiltAngle; // 拖拽时实时更新 GPU 旋转角，丝滑无延迟！
+            if (_memoryWindow != null && _memoryWindow.IsVisible) RepositionMemoryWindow();
         }
 
         private void OnPetMouseLeftUp(object sender, MouseButtonEventArgs e)
@@ -3512,6 +3798,7 @@ namespace AibaiIIUPet
                 _config.Left = Left;
                 _config.Top = Top;
                 SaveConfig();
+                if (_memoryWindow != null && _memoryWindow.IsVisible) RepositionMemoryWindow();
                 if (moved > 140)
                     ShowBubble(T("🌀 陀螺仪回正中", "🌀 Gyro Re-centering"),
                                T("诶诶诶慢点拎！休眠舱里的" + DrinkZh() + "差点洒出来~", "Whoa easy there! Almost spilled my " + DrinkEn() + "~"), 5);
@@ -3579,7 +3866,7 @@ namespace AibaiIIUPet
             UpdateTeaButtonVisual();
             _jellyScaleX = 1.22;
             _jellyScaleY = 0.82;
-            _liveAgentState = PetState.Ready;
+            EnterReadyState(8);
             RedrawPixelSprite(0.0);
             string msg = wasOnStrike
                 ? T(string.Format("吨吨吨~ 救命{0}到账！灵魂归位复工啦！{1}: {2}/{3} 点（第 {4} 杯）✨", DrinkZh(), ResNameZh(), _config.TeaPower, PetConfig.MAX_TEA_POWER, _config.TeaFedCount),
@@ -3942,6 +4229,38 @@ namespace AibaiIIUPet
             }
         }
 
+        private void RepositionMemoryWindow()
+        {
+            if (_memoryWindow == null || _memoryWindow.IsDisposedWindow) return;
+            double winW = ActualWidth > 0 ? ActualWidth : Width;
+            double podW = (_petImage != null && _petImage.ActualWidth > 0) ? _petImage.ActualWidth : (_petImage != null ? _petImage.Width : winW);
+            double podH = (_petImage != null && _petImage.ActualHeight > 0) ? _petImage.ActualHeight : (_petImage != null ? _petImage.Height : 144);
+            double bubbleH = _bubbleRow != null ? (_bubbleRow.ActualHeight > 0 ? _bubbleRow.ActualHeight : _bubbleRow.Height.Value) : 126;
+
+            double podCenterX = Left + winW / 2.0;
+            double podLeft = podCenterX - podW / 2.0;
+            double podRight = podCenterX + podW / 2.0;
+            double podCenterY = Top + bubbleH + podH / 2.0;
+            _memoryWindow.RepositionNearPet(podLeft, podRight, podCenterY);
+        }
+
+        public void ShowMemoryPanel(string title, string body)
+        {
+            if (_memoryWindow == null || _memoryWindow.IsDisposedWindow)
+            {
+                _memoryWindow = new MemoryStatusWindow(this);
+                _memoryWindow.Closed += (s, e) => { _memoryWindow = null; };
+            }
+            _memoryWindow.Topmost = _config.Topmost;
+            if (IsVisible && _memoryWindow.Owner != this) _memoryWindow.Owner = this;
+            _memoryWindow.ApplyTheme(IsAgyTheme(), _config.Language);
+            _memoryWindow.UpdateContent(title, body);
+            RepositionMemoryWindow();
+            _memoryWindow.Show();
+            RepositionMemoryWindow();
+            _memoryWindow.Activate();
+        }
+
         private void UpdateWindowSizeForScale()
         {
             double s = Math.Max(0.6, Math.Min(2.2, _config.Scale));
@@ -3997,6 +4316,7 @@ namespace AibaiIIUPet
                 Left = Math.Max(wa.Left + 4, Math.Min(wa.Right - newW - 4, oldCx - newW / 2.0));
                 Top = Math.Max(wa.Top + 4, Math.Min(wa.Bottom - newH - 4, oldBottom - newH));
             }
+            if (_memoryWindow != null && _memoryWindow.IsVisible) RepositionMemoryWindow();
         }
 
         public void ApplyConfigChanges()
@@ -4006,6 +4326,11 @@ namespace AibaiIIUPet
             UpdateWindowSizeForScale();
             RedrawPixelSprite(0.0);
             SaveConfig();
+            if (_memoryWindow != null && !_memoryWindow.IsDisposedWindow)
+            {
+                _memoryWindow.Topmost = _config.Topmost;
+                if (_memoryWindow.IsVisible) RepositionMemoryWindow();
+            }
             ShowBubble(
                 T("⚙️ 设置已保存", "⚙️ Settings Saved"),
                 T(string.Format("形象: {0} | 看屏: {1}", _config.ActiveSkin, _config.VisionModel),
@@ -4198,7 +4523,7 @@ namespace AibaiIIUPet
                             }
                             else
                             {
-                                _liveAgentState = PetState.Ready;
+                                EnterReadyState(12);
                                 ShowBubble(
                                     T(string.Format("🏆 任务完成! [{0}剩 {1}]", ResUnitZh(), _config.TeaPower),
                                       string.Format("🏆 Done! [{0} {1}]", ResNameEn(), _config.TeaPower)),
@@ -4224,13 +4549,17 @@ namespace AibaiIIUPet
                     string defName = string.IsNullOrWhiteSpace(_config.PetName) ? "antigravity_pet" : _config.PetName.Trim();
                     string title = d.ContainsKey("title") ? Convert.ToString(d["title"]) : ("🚀 " + defName);
                     string text = d.ContainsKey("text") ? Convert.ToString(d["text"]) : "";
+                    string display = d.ContainsKey("display") ? Convert.ToString(d["display"]) : "";
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
                         _liveAgentState = (_config.TeaPower <= 0) ? PetState.Blocked : PetState.Idle;
                         _jellyScaleX = 1.15;
                         _jellyScaleY = 0.86;
                         RedrawPixelSprite(0.0);
-                        ShowBubble(title, text, GetAiBubbleStaySec());
+                        if (string.Equals(display, "memory_panel", StringComparison.OrdinalIgnoreCase))
+                            ShowMemoryPanel(title, text);
+                        else
+                            ShowBubble(title, text, GetAiBubbleStaySec());
                     }));
                 }
                 else if (path == "/control")
@@ -4242,11 +4571,16 @@ namespace AibaiIIUPet
                     {
                         if (act == "quit") Close();
                         else if (act == "show") { Show(); Activate(); }
-                        else if (act == "hide") Hide();
+                        else if (act == "hide")
+                        {
+                            if (_memoryWindow != null && _memoryWindow.IsVisible) _memoryWindow.Hide();
+                            Hide();
+                        }
                         else if (act == "feed") FeedHotTea();
                         else if (act == "roast") TriggerScreenRoast();
                         else if (act == "explore") TriggerMemoryAction("explore");
                         else if (act == "compact") TriggerMemoryAction("compact");
+                        else if (act == "memory_status") TriggerMemoryAction("memory_status");
                         else if (act == "outfit")
                         {
                             if (!string.IsNullOrWhiteSpace(val)) { _config.SeasonOutfit = val.ToLowerInvariant(); SaveConfig(); RedrawPixelSprite(0.0); }
