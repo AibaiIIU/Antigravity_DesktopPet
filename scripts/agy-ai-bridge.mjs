@@ -1,3 +1,4 @@
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
@@ -15,6 +16,8 @@ const SESSION_FILE = path.join(MEMORY_DIR, 'session-context.json');
 const NOTEBOOK_FILE = path.join(MEMORY_DIR, 'knowledge-notebook.md');
 const REPLY_FILE = path.join(BRIDGE_DIR, 'latest-ai-reply.json');
 const LS_AUTH_FILE = path.join(BRIDGE_DIR, 'ls-auth.json');
+const EPHEMERAL_STATE_FILE = path.join(BRIDGE_DIR, 'ephemeral-convs.json');
+const PET_SESSION_FILE = path.join(BRIDGE_DIR, 'pet-session.json');
 const LOG_FILE = path.join(ENV_ROOT, 'tmp', 'bridge.log');
 const PET_PORT = 47821;
 
@@ -311,8 +314,336 @@ function shortModelBadge(modelId) {
   return name || 'Hydrogen·Low';
 }
 
-async function runEphemeralAgentTurn(auth, title, modelTier, promptText, timeoutMs = 42000, cleanupMode = 'archive') {
+function updateEphemeralTracker({ addConvId, inFlightUntil, suppressStopUntil } = {}) {
+  try {
+    const now = Date.now();
+    let state = { activeIds: {}, inFlightUntil: 0, suppressStopUntil: 0 };
+    if (fs.existsSync(EPHEMERAL_STATE_FILE)) {
+      try {
+        const prev = JSON.parse(fs.readFileSync(EPHEMERAL_STATE_FILE, 'utf8').replace(/^\uFEFF/, ''));
+        if (prev && typeof prev === 'object') {
+          state = {
+            activeIds: (prev.activeIds && typeof prev.activeIds === 'object') ? prev.activeIds : {},
+            inFlightUntil: Number(prev.inFlightUntil) || 0,
+            suppressStopUntil: Number(prev.suppressStopUntil) || 0
+          };
+        }
+      } catch {}
+    }
+    for (const [cid, exp] of Object.entries(state.activeIds)) {
+      if (!Number.isFinite(Number(exp)) || Number(exp) <= now) {
+        delete state.activeIds[cid];
+      }
+    }
+    if (addConvId) {
+      state.activeIds[String(addConvId)] = now + 10 * 60 * 1000;
+    }
+    if (typeof inFlightUntil === 'number') {
+      state.inFlightUntil = inFlightUntil;
+    }
+    if (typeof suppressStopUntil === 'number') {
+      state.suppressStopUntil = suppressStopUntil;
+    }
+    fs.mkdirSync(BRIDGE_DIR, { recursive: true });
+    fs.writeFileSync(EPHEMERAL_STATE_FILE, JSON.stringify(state, null, 2), 'utf8');
+  } catch {}
+}
+
+function loadPetSession() {
+  try {
+    if (fs.existsSync(PET_SESSION_FILE)) {
+      const data = readJsonClean(PET_SESSION_FILE);
+      if (data && typeof data === 'object') {
+        return {
+          convId: String(data.convId || '').trim(),
+          turns: Number(data.turns) || 0,
+          compactedCount: Number(data.compactedCount) || 0,
+          agyCliUnavailableUntil: Number(data.agyCliUnavailableUntil) || 0,
+          lastArchiveCleanupAt: Number(data.lastArchiveCleanupAt) || 0,
+          updatedAt: Number(data.updatedAt) || 0
+        };
+      }
+    }
+  } catch {}
+  return { convId: '', turns: 0, compactedCount: 0, agyCliUnavailableUntil: 0, lastArchiveCleanupAt: 0, updatedAt: 0 };
+}
+
+function savePetSession(sess) {
+  try {
+    fs.mkdirSync(BRIDGE_DIR, { recursive: true });
+    fs.writeFileSync(PET_SESSION_FILE, JSON.stringify({ ...sess, updatedAt: Date.now() }, null, 2), 'utf8');
+  } catch {}
+}
+
+function findAgyCli() {
+  const pathEnv = process.env.PATH || process.env.Path || '';
+  const dirs = pathEnv.split(path.delimiter).filter(Boolean);
+  const candidates = process.platform === 'win32'
+    ? ['agy.exe', 'agy.cmd', 'agy.bat', 'agy']
+    : ['agy'];
+  for (const dir of dirs) {
+    for (const bin of candidates) {
+      const full = path.join(dir.trim().replace(/^"|"$/g, ''), bin);
+      try {
+        if (fs.existsSync(full) && fs.statSync(full).isFile()) return full;
+      } catch {}
+    }
+  }
+  return '';
+}
+
+function splitModelAndEffort(modelId) {
+  const norm = normalizeAgyModel(modelId, 'gemini-4-hydrogen-low');
+  const lower = norm.toLowerCase();
+  if (lower.startsWith('gemini-pro-orchestrator')) {
+    return { model: norm, effort: '' };
+  }
+  for (const eff of ['xhigh', 'high', 'medium', 'low']) {
+    if (lower.endsWith(`-${eff}`)) {
+      return { model: norm.slice(0, -(eff.length + 1)), effort: eff };
+    }
+  }
+  return { model: norm, effort: '' };
+}
+
+function execAgyCli(agyPath, args, stdinText, timeoutMs = 45000) {
+  return new Promise((resolve) => {
+    let stdout = '';
+    let stderr = '';
+    let settled = false;
+    const isCmd = /\.(cmd|bat)$/i.test(agyPath);
+    const proc = isCmd
+      ? spawn('cmd.exe', ['/c', agyPath, ...args], { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] })
+      : spawn(agyPath, args, { windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
+
+    const finish = (code, timedOut = false) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve({ code, stdout, stderr, timedOut });
+    };
+
+    const timer = setTimeout(() => {
+      try { proc.kill(); } catch {}
+      finish(-1, true);
+    }, timeoutMs);
+
+    proc.stdout.setEncoding('utf8');
+    proc.stderr.setEncoding('utf8');
+    proc.stdout.on('data', (d) => { stdout += d; });
+    proc.stderr.on('data', (d) => { stderr += d; });
+    proc.on('error', (err) => {
+      stderr += String(err?.message || err);
+      finish(-1, false);
+    });
+    proc.on('close', (code) => finish(Number(code), false));
+
+    try {
+      if (stdinText) proc.stdin.write(stdinText);
+      proc.stdin.end();
+    } catch {}
+  });
+}
+
+function parseAgyJsonOutput(stdout) {
+  const trimmed = String(stdout || '').trim();
+  if (!trimmed) return { obj: null, text: '' };
+  const tryParse = (s) => {
+    try { return JSON.parse(s); } catch { return null; }
+  };
+  let obj = trimmed.startsWith('{') ? tryParse(trimmed) : null;
+  if (!obj) {
+    const lines = trimmed.split(/\r?\n/).filter(Boolean);
+    for (let i = lines.length - 1; i >= 0; i--) {
+      const l = lines[i].trim();
+      if (l.startsWith('{')) {
+        obj = tryParse(l);
+        if (obj) break;
+      }
+    }
+  }
+  if (obj && typeof obj === 'object') {
+    const replyText = String(
+      obj.result ?? obj.response ?? obj.text ?? obj.content ?? obj.message ?? (typeof obj.output === 'string' ? obj.output : '')
+    ).trim();
+    const convId = String(
+      obj.conversationId ?? obj.conversation_id ?? obj.sessionId ?? obj.session_id ?? ''
+    ).trim();
+    return { obj, text: replyText, convId };
+  }
+  return { obj: null, text: trimmed, convId: '' };
+}
+
+async function runViaAgyCliSingleSession(auth, title, modelTier, promptText, timeoutMs, compactThreshold) {
+  const agyPath = findAgyCli();
+  if (!agyPath) return null;
+
+  let sess = loadPetSession();
+  const now = Date.now();
+  if (now < (sess.agyCliUnavailableUntil || 0)) {
+    return null;
+  }
+
+  const { model, effort } = splitModelAndEffort(modelTier);
+  const runOnce = async (existingConvId) => {
+    const args = [];
+    if (existingConvId) args.push('--conversation', existingConvId);
+    args.push('--print', '--output-format', 'json', '--model', model);
+    if (effort) args.push('--effort', effort);
+    args.push('--mode', 'auto');
+
+    updateEphemeralTracker({
+      addConvId: existingConvId || undefined,
+      inFlightUntil: Date.now() + timeoutMs + 5000
+    });
+    try {
+      return await execAgyCli(agyPath, args, promptText, timeoutMs);
+    } finally {
+      updateEphemeralTracker({
+        addConvId: existingConvId || undefined,
+        inFlightUntil: 0,
+        suppressStopUntil: Date.now() + 8000
+      });
+    }
+  };
+
+  let usedConvId = sess.convId;
+  let res = await runOnce(usedConvId);
+  const combinedErr = `${res.stderr}\n${res.stdout}`.toLowerCase();
+
+  if (/please sign in|not signed in|unauthenticated|unauthorized|login required/.test(combinedErr)) {
+    sess.agyCliUnavailableUntil = Date.now() + 10 * 60 * 1000;
+    savePetSession(sess);
+    logMsg('agy CLI not signed in; falling back to Antigravity App HTTP API for 10 min.');
+    return null;
+  }
+
+  if ((res.code !== 0 || !res.stdout.trim()) && usedConvId) {
+    const isRolloverErr = /context|limit|too long|token|conversation.*not found|unavailable|not exist/.test(combinedErr);
+    if (isRolloverErr) {
+      logMsg(`Single session ${usedConvId} hit limit/missing; rolling over cleanly...`);
+      if (auth) {
+        try {
+          await callLsApi(auth.address, auth.csrfToken, 'UpdateConversation', {
+            conversationId: usedConvId,
+            annotations: { archived: true }
+          });
+        } catch {}
+      }
+      sess.convId = '';
+      sess.turns = 0;
+      savePetSession(sess);
+      usedConvId = '';
+      res = await runOnce('');
+    }
+  }
+
+  if (res.code !== 0 || !res.stdout.trim()) {
+    logMsg(`agy CLI exited with code=${res.code}; falling back to Antigravity App HTTP API.`);
+    return null;
+  }
+
+  const parsed = parseAgyJsonOutput(res.stdout);
+  const replyText = parsed.text;
+  if (!replyText) return null;
+
+  const finalConvId = parsed.convId || usedConvId;
+  const isNewConv = Boolean(finalConvId && finalConvId !== usedConvId);
+  if (finalConvId) {
+    updateEphemeralTracker({ addConvId: finalConvId, suppressStopUntil: Date.now() + 8000 });
+    sess.convId = finalConvId;
+    if (isNewConv && auth) {
+      try {
+        await callLsApi(auth.address, auth.csrfToken, 'UpdateConversation', {
+          conversationId: finalConvId,
+          annotations: { title: '🚀 Antigravity Pet Persistent Session', tags: ['antigravity-pet-ephemeral'] }
+        });
+      } catch {}
+    }
+  }
+
+  sess.turns = (sess.turns || 0) + 1;
+  sess.agyCliUnavailableUntil = 0;
+  savePetSession(sess);
+
+  const th = Math.max(3, Number(compactThreshold) || 6);
+  if (sess.convId && sess.turns >= th) {
+    logMsg(`Pet single session ${sess.convId} reached ${sess.turns}/${th} turns; running /compact...`);
+    try {
+      updateEphemeralTracker({ addConvId: sess.convId, inFlightUntil: Date.now() + 25000 });
+      await execAgyCli(agyPath, ['--conversation', sess.convId, '--print', '/compact'], '', 20000);
+      sess.turns = 0;
+      sess.compactedCount = (sess.compactedCount || 0) + 1;
+      savePetSession(sess);
+    } catch {}
+    updateEphemeralTracker({ addConvId: sess.convId, inFlightUntil: 0, suppressStopUntil: Date.now() + 8000 });
+  }
+
+  return replyText;
+}
+
+async function cleanupOldArchivedPetConversations(auth, keepConvId = '', force = false) {
+  if (!auth) return 0;
+  const sess = loadPetSession();
+  const now = Date.now();
+  if (!force && now - (sess.lastArchiveCleanupAt || 0) < 3 * 60 * 1000) {
+    return 0;
+  }
+
+  let deletedCount = 0;
+  const seenIds = new Set();
+  const petTagNames = ['antigravity-pet-ephemeral', 'aibai-pet-ephemeral'];
+  for (const tag of petTagNames) {
+    try {
+      const listRes = await callLsApi(auth.address, auth.csrfToken, 'ListConversations', {
+        pageSize: 100,
+        includeArchived: true,
+        tags: [tag]
+      });
+      const convs = Array.isArray(listRes?.data?.conversations) ? listRes.data.conversations : [];
+      for (const c of convs) {
+        const cid = String(c?.id || '').trim();
+        if (!cid || cid === keepConvId || cid === sess.convId || seenIds.has(cid)) continue;
+        seenIds.add(cid);
+
+        const isArchived = Boolean(c?.annotations?.archived);
+        const allTags = []
+          .concat(Array.isArray(c?.metadata?.tags) ? c.metadata.tags : [])
+          .concat(Array.isArray(c?.annotations?.tags) ? c.annotations.tags : []);
+        const hasPetTag = allTags.some((t) => petTagNames.includes(String(t)));
+        if (!isArchived || !hasPetTag) continue;
+
+        const tsStr = c?.state?.updateTime || c?.metadata?.createTime || '';
+        const tsMs = tsStr ? Date.parse(tsStr) : 0;
+        const ageMs = tsMs > 0 ? (now - tsMs) : (10 * 60 * 1000);
+        if (ageMs <= 2 * 60 * 1000) continue;
+
+        try {
+          const delRes = await callLsApi(auth.address, auth.csrfToken, 'DeleteConversation', { conversationId: cid });
+          if (delRes.status === 200) deletedCount++;
+        } catch {}
+      }
+    } catch {}
+  }
+
+  const latest = loadPetSession();
+  latest.lastArchiveCleanupAt = now;
+  savePetSession(latest);
+  if (deletedCount > 0) {
+    logMsg(`Cleaned up ${deletedCount} old archived pet ephemeral conversation(s).`);
+  }
+  return deletedCount;
+}
+
+async function runEphemeralAgentTurn(auth, title, modelTier, promptText, timeoutMs = 42000, cleanupMode = 'archive', compactThreshold = 6) {
+  const cliReply = await runViaAgyCliSingleSession(auth, title, modelTier, promptText, timeoutMs, compactThreshold);
+  if (cliReply) {
+    try { await cleanupOldArchivedPetConversations(auth, loadPetSession().convId); } catch {}
+    return cliReply;
+  }
+
   const resolvedModel = normalizeAgyModel(modelTier, 'gemini-4-hydrogen-low');
+  updateEphemeralTracker({ inFlightUntil: Date.now() + timeoutMs + 5000 });
   const created = await callLsApi(auth.address, auth.csrfToken, 'CreateConversation', {
     title,
     model: resolvedModel,
@@ -320,9 +651,11 @@ async function runEphemeralAgentTurn(auth, title, modelTier, promptText, timeout
     prompt: [{ text: promptText }]
   });
   if (created.status !== 200 || !created?.data?.conversation?.id) {
+    updateEphemeralTracker({ inFlightUntil: 0 });
     throw new Error(`创建后台会话失败 (HTTP ${created.status})`);
   }
   const convId = created.data.conversation.id;
+  updateEphemeralTracker({ addConvId: convId, inFlightUntil: Date.now() + timeoutMs + 5000 });
   let reply = '';
   try {
     const deadline = Date.now() + timeoutMs;
@@ -337,6 +670,11 @@ async function runEphemeralAgentTurn(auth, title, modelTier, promptText, timeout
     }
     if (!reply) reply = extractReplyFromTranscript(auth.appDataDir, convId);
   } finally {
+    updateEphemeralTracker({
+      addConvId: convId,
+      inFlightUntil: 0,
+      suppressStopUntil: Date.now() + 8000
+    });
     const mode = String(cleanupMode || 'archive').toLowerCase();
     if (mode === 'keep') {
       // 保留在侧边栏，不归档也不删除
@@ -357,6 +695,7 @@ async function runEphemeralAgentTurn(auth, title, modelTier, promptText, timeout
       } catch {}
     }
   }
+  try { await cleanupOldArchivedPetConversations(auth, convId); } catch {}
   return reply;
 }
 
@@ -543,7 +882,8 @@ ${oldNotebook || '（空——这是你第一次建立自己的资料圈手账�
     exploreModel,
     explorePrompt,
     50000,
-    reqObj.ephemeralCleanupMode
+    reqObj.ephemeralCleanupMode,
+    Math.max(3, Number(reqObj.compactThreshold) || 6)
   );
   const updatedNotebook = parseTagBlock(rawReply, 'NOTEBOOK_UPDATE');
   if (updatedNotebook) {
@@ -620,7 +960,8 @@ ${curNotebook ? curNotebook.slice(0, 1500) : '（无）'}
     compactModel,
     compactPrompt,
     35000,
-    reqObj.ephemeralCleanupMode
+    reqObj.ephemeralCleanupMode,
+    Math.max(3, Number(reqObj.compactThreshold) || 6)
   );
   const newSummary = parseTagBlock(raw, 'COMPACT_SUMMARY') || stripAllTags(raw);
   const nbUpdate = parseTagBlock(raw, 'NOTEBOOK_UPDATE');
@@ -712,7 +1053,8 @@ ${radarBrief}
     chosenModel,
     promptText,
     45000,
-    reqObj.ephemeralCleanupMode
+    reqObj.ephemeralCleanupMode,
+    Math.max(3, Number(reqObj.compactThreshold) || 6)
   );
 
   const nbUpdate = parseTagBlock(rawReply, 'NOTEBOOK_UPDATE');

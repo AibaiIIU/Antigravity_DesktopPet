@@ -2,6 +2,16 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
+## [1.0.6] - 2026-12-13
+
+### Added & Improved / 新增与优化
+- **Dual-Mode Compatible Session Manager + Auto `/compact` (`scripts/agy-ai-bridge.mjs`)**: When `agy` CLI is available and signed in on `PATH`, reuses a single persistent pet conversation (`--conversation`, tracked in `pet-session.json`), triggers `/compact` automatically upon reaching `CompactThreshold`, and seamlessly rolls over with local `session-context.json` + `knowledge-notebook.md` if context limits are hit. Automatically falls back to the Antigravity App HTTP `ConversationService` (with a 10-minute cooldown cache) when `agy` CLI is unavailable or unsigned.
+- **Automatic Cleanup of Stale Archived Pet Sessions (`cleanupOldArchivedPetConversations`)**: Throttled background cleanup removes archived conversations tagged `antigravity-pet-ephemeral` / `aibai-pet-ephemeral` older than 2 minutes via `ListConversations(includeArchived: true)` + `DeleteConversation`, preserving user chats and all local pet memory.
+
+### Fixed / 修复
+- **Zero False Celebration After Screen Roast / Explore / Chat**: Tracked ephemeral pet conversations in `ephemeral-convs.json`, filtered them out cleanly in `scripts/hook-bridge.mjs` (`isEphemeralPetHook`), and added a 6-second `/roast` post-bubble guard in `AntigravityPet.cs` so ephemeral background completions never trigger false `🏆 Done!` (`PetState.Ready`) celebrations or duplicate quota deductions.
+- **Task-Safe Auto-Roast Suppression (`CheckPeriodicAutoRoast`)**: Timed periodic screen roasts now detect active Antigravity tasks (`_agentTaskActive`), in-flight bridge calls (`_petBridgeInFlight`), and open busy UI panels — skipping and resetting `_lastAutoAiRoastUtc` cleanly if the timer elapses during a task.
+
 ## [1.0.5] - 2026-12-13
 
 ### Added / 新增

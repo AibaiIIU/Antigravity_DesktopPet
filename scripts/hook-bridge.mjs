@@ -9,6 +9,7 @@ const PLUGIN_ROOT = path.resolve(__dirname, '..');
 const ENV_ROOT = path.resolve(PLUGIN_ROOT, '..', `${path.basename(PLUGIN_ROOT)}_Env`);
 const APP_DATA_DIR = path.join(ENV_ROOT, 'appdata');
 const BRIDGE_DIR = path.join(APP_DATA_DIR, 'bridge');
+const EPHEMERAL_STATE_FILE = path.join(BRIDGE_DIR, 'ephemeral-convs.json');
 const PORT = 47821;
 const TASK_NAME = 'AntigravityPetLauncher';
 
@@ -148,6 +149,41 @@ function formatToolActivity(toolName, toolInput, en = false) {
   };
 }
 
+function isEphemeralPetHook(payload, evt) {
+  try {
+    if (Array.isArray(payload.tags) && payload.tags.includes('antigravity-pet-ephemeral')) {
+      return true;
+    }
+    if (!fs.existsSync(EPHEMERAL_STATE_FILE)) return false;
+    const raw = fs.readFileSync(EPHEMERAL_STATE_FILE, 'utf8').replace(/^\uFEFF/, '');
+    const state = JSON.parse(raw);
+    if (!state || typeof state !== 'object') return false;
+
+    const now = Date.now();
+    const convId = String(
+      payload.conversationId ||
+      payload.conversation_id ||
+      payload.sessionId ||
+      payload.session_id ||
+      payload.cascadeId ||
+      payload.cascade_id ||
+      process.env.ANTIGRAVITY_CONVERSATION_ID ||
+      ''
+    ).trim();
+
+    if (convId) {
+      return Boolean(state.activeIds && Number(state.activeIds[convId]) > now);
+    }
+
+    if (evt === 'Stop') {
+      if (now < (Number(state.inFlightUntil) || 0) || now < (Number(state.suppressStopUntil) || 0)) {
+        return true;
+      }
+    }
+  } catch {}
+  return false;
+}
+
 async function main() {
   saveLsAuthFromEnv();
   const raw = await readStdin();
@@ -158,6 +194,10 @@ async function main() {
 
   const en = isEnLocale();
   const evt = payload.hookEventName || payload.hook_event_name || payload.event || '';
+  if (isEphemeralPetHook(payload, evt)) {
+    process.stdout.write('{}');
+    return;
+  }
   let alive = await checkHealth();
   if (!alive && (evt === 'SessionStart' || evt === 'PreInvocation')) {
     await ensurePetLaunched();

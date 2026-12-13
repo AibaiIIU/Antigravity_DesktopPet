@@ -8,20 +8,32 @@ flowchart LR
     V101 --> V102["v1.0.2 Release\nPearlescent Aurora Multi-Tone Pod\nIridescent Cap & Base Trim Strips\nPrism-Gradient Outer UI Borders"]
     V102 --> V103["v1.0.3 Release\nUpdated Antigravity Model List\nPer-Scenario Thinking Effort Picker\nVision & Chat Default to Low"]
     V103 --> V104["v1.0.4 Release\nSkin-Aligned AI Persona Prompts\nCoffee vs Tea Quotes · Champagne Ready"]
-    V104 --> V105["v1.0.5 Current\nCustom Pet Name & AI Persona Box\nOne-Click Copy Starter Template\nDynamic Prompt & Header Injection"]
-    V105 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
+    V104 --> V105["v1.0.5 Release\nCustom Pet Name & AI Persona Box\nOne-Click Copy Starter Template\nSide Memory Panel & Ready Timeout"]
+    V105 --> V106["v1.0.6 Current\nZero False Celebration on Roast/Explore\nDual-Mode Session + Auto-Archive Cleanup\nTask-Safe Auto-Roast Suppression"]
+    V106 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
     V11 --> V12["v1.2.0 Planned\nGIF / APNG Animated Skins\nCozy Sound Effects (SFX)\nSwitchable Bubble Themes"]
     V12 --> V13["v1.3.0 Future\nPer-Monitor Mixed-DPI Polish\nCommunity Webhooks & Tool Cards\nMCP Extension API"]
 ```
 
 ---
 
-## ✅ v1.0.5 — Custom Pet Name & AI Persona Template (Current)
+## ✅ v1.0.6 — Ephemeral Hook Fix, Dual-Mode Session & Task-Safe Auto-Roast (Current)
 
-Empowered users to personalize their companion's identity directly from the Control Panel:
+Hardened background session handling, eliminated unwanted interruptions during active coding tasks, and kept local conversation logs clutter-free:
+
+- **Ephemeral Hook Suppression (`hook-bridge.mjs` + `agy-ai-bridge.mjs` + `/roast` guard)**: Registered ephemeral pet turns in `ephemeral-convs.json` and filtered them in `isEphemeralPetHook` so Screen Roast, Explore, Chat, and `/compact` never trigger false `🏆 Done!` (`PetState.Ready`) celebrations.
+- **Dual-Mode Compatible Session Reuse & Auto-Archive Cleanup**: Prefers single-session `agy` CLI reuse with automatic `/compact` and context rollover when signed in; falls back smoothly to Antigravity App HTTP `ConversationService` while periodically purging >2-minute-old archived ephemeral pet conversations.
+- **Task-Safe Auto-Roast Guard**: Timed periodic screen roasts skip and reset their cooldown timer while main Antigravity tasks or pet bridges are active.
+
+---
+
+## ✅ v1.0.5 — Custom Pet Name, Persona Template, Side Memory Panel & Ready Auto-Idle
+
+Empowered users to personalize their companion's identity and browse full memory logs smoothly:
 
 - **Custom Pet Name & Multi-Line AI Persona (`Section 1.3`)**: Added a `PetName` field and custom persona editor (`CustomPersona`) in Settings, wired into startup bubbles, chat headers, `/health` (`customPersonaEnabled`), and all `scripts/agy-ai-bridge.mjs` AI prompts (`getPersonaProfile`).
 - **One-Click Copy Persona Template**: Added a structured bilingual/skin-aware starter persona template (`BuildPersonaTemplate`) with **📋 Copy Persona Template** (one-click clipboard copy), **📝 Fill Template**, and **🧹 Reset Default** actions.
+- **Side-Docked Scrollable Memory Panel & Auto-Idle Timeout**: Upgraded `/memory` to a spacious side-docked scrollable `MemoryStatusWindow` and added automatic celebration timeout (`Ready -> Idle`).
 
 ---
 

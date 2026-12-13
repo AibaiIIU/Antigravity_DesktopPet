@@ -1738,8 +1738,8 @@ namespace AibaiIIUPet
             headerStack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.5 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
-                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.5 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
+                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.6 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
+                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.6 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(isAgyTheme
@@ -2829,6 +2829,11 @@ namespace AibaiIIUPet
         private PetState _liveAgentState = PetState.Idle;
         private DateTime _lastActivityUtc = DateTime.UtcNow;
         private DateTime _readyExpireUtc = DateTime.MinValue;
+        private DateTime _suppressReadyUntilUtc = DateTime.MinValue;
+        private volatile bool _agentTaskActive = false;
+        private DateTime _agentTaskLastEventUtc = DateTime.MinValue;
+        private volatile bool _petBridgeInFlight = false;
+        private DateTime _petBridgeStartUtc = DateTime.MinValue;
 
         private readonly PixelCanvas _canvas = new PixelCanvas();
         private WriteableBitmap _wb;
@@ -3701,11 +3706,33 @@ namespace AibaiIIUPet
         {
             try
             {
-                if (_config.TeaPower <= 0) return; // 茶力耗尽罢工期间绝不自动看屏干活！
-                PetState eff = GetEffectiveState();
-                if (eff == PetState.Nap || _liveAgentState == PetState.Coding || _liveAgentState == PetState.GeekLab || _liveAgentState == PetState.Thinking) return;
+                if (_agentTaskActive && (DateTime.UtcNow - _agentTaskLastEventUtc).TotalMinutes >= 15)
+                    _agentTaskActive = false;
+                if (_petBridgeInFlight && (DateTime.UtcNow - _petBridgeStartUtc).TotalMinutes >= 2)
+                    _petBridgeInFlight = false;
 
                 int aiIntervalMin = _config.AutoRoastIntervalMin;
+                if (_config.TeaPower <= 0) return; // 茶力耗尽罢工期间绝不自动看屏干活！
+
+                PetState eff = GetEffectiveState();
+                bool isBusy = _agentTaskActive
+                    || _petBridgeInFlight
+                    || eff != PetState.Idle
+                    || _liveAgentState != PetState.Idle
+                    || _isSettingsOpen
+                    || _isDragging
+                    || (_chatInputPanel != null && _chatInputPanel.IsVisible)
+                    || (_memoryWindow != null && _memoryWindow.IsVisible);
+
+                if (isBusy)
+                {
+                    if (aiIntervalMin > 0 && (DateTime.UtcNow - _lastAutoAiRoastUtc).TotalMinutes >= aiIntervalMin)
+                    {
+                        _lastAutoAiRoastUtc = DateTime.UtcNow;
+                    }
+                    return;
+                }
+
                 if (aiIntervalMin > 0 && (DateTime.UtcNow - _lastAutoAiRoastUtc).TotalMinutes >= aiIntervalMin)
                 {
                     _lastAutoAiRoastUtc = DateTime.UtcNow;
@@ -4041,6 +4068,11 @@ namespace AibaiIIUPet
 
         private void LaunchAgyAiBridgeAsync(string mode, string prompt, string winTitle, string procName, bool captureScreen, int teaCostThisTurn = 0)
         {
+            if (mode != "memory_status" && mode != "clear_memory")
+            {
+                _petBridgeInFlight = true;
+                _petBridgeStartUtc = DateTime.UtcNow;
+            }
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
@@ -4054,7 +4086,11 @@ namespace AibaiIIUPet
 
                     string nodeExe = EnvPaths.GetNodeExe();
                     string scriptPath = System.IO.Path.Combine(EnvPaths.GetPluginRoot(), "scripts", "agy-ai-bridge.mjs");
-                    if (!File.Exists(scriptPath)) return;
+                    if (!File.Exists(scriptPath))
+                    {
+                        _petBridgeInFlight = false;
+                        return;
+                    }
 
                     string selectedModel = _config.VisionModel;
                     if (string.Equals(mode, "chat", StringComparison.OrdinalIgnoreCase))
@@ -4096,7 +4132,7 @@ namespace AibaiIIUPet
                         customApiModel = _config.CustomApiModel
                     }), new UTF8Encoding(false));
 
-                    Process.Start(new ProcessStartInfo
+                    var proc = Process.Start(new ProcessStartInfo
                     {
                         FileName = nodeExe,
                         Arguments = "\"" + scriptPath + "\" \"" + reqFile + "\"",
@@ -4105,8 +4141,9 @@ namespace AibaiIIUPet
                         CreateNoWindow = true,
                         WindowStyle = ProcessWindowStyle.Hidden
                     });
+                    if (proc == null) _petBridgeInFlight = false;
                 }
-                catch { }
+                catch { _petBridgeInFlight = false; }
             });
         }
 
@@ -4431,7 +4468,7 @@ namespace AibaiIIUPet
                     {
                         ok = true,
                         running = true,
-                        version = "1.0.5",
+                        version = "1.0.6",
                         petName = _config.PetName,
                         customPersonaEnabled = !string.IsNullOrWhiteSpace(_config.CustomPersona),
                         activeSkin = _config.ActiveSkin,
@@ -4465,6 +4502,16 @@ namespace AibaiIIUPet
                     Dispatcher.BeginInvoke(new Action(() =>
                     {
                         _lastActivityUtc = DateTime.UtcNow;
+                        if (st == "thinking" || st == "coding" || st == "running" || st == "geek")
+                        {
+                            _agentTaskActive = true;
+                            _agentTaskLastEventUtc = DateTime.UtcNow;
+                        }
+                        else if (st == "ready" || st == "blocked" || st == "idle")
+                        {
+                            _agentTaskActive = false;
+                        }
+
                         if (_config.TeaPower <= 0)
                         {
                             _liveAgentState = PetState.Blocked;
@@ -4509,25 +4556,28 @@ namespace AibaiIIUPet
                         }
                         else if (st == "ready")
                         {
-                            _config.CompletedTasksCount++;
-                            _config.TeaPower = Math.Max(0, _config.TeaPower - 3);
-                            SaveConfig();
-                            UpdateTeaButtonVisual();
-                            if (_config.TeaPower <= 0)
+                            if (DateTime.UtcNow >= _suppressReadyUntilUtc)
                             {
-                                _liveAgentState = PetState.Blocked;
-                                ShowBubble(
-                                    T("👻 干完这单" + ResNameZh() + "耗尽罢工啦!", "👻 Task Done · Out of " + ResNameEn() + "!"),
-                                    T("最后一点" + DrinkZh() + "能量也烧干了（剩余 0 点）！快喂" + DrinkZh() + "续命 (┻━┻)",
-                                      "Final drop of " + DrinkEn() + " burned (0 left)! Feed " + DrinkEn() + " to resume (┻━┻)"), 55);
-                            }
-                            else
-                            {
-                                EnterReadyState(12);
-                                ShowBubble(
-                                    T(string.Format("🏆 任务完成! [{0}剩 {1}]", ResUnitZh(), _config.TeaPower),
-                                      string.Format("🏆 Done! [{0} {1}]", ResNameEn(), _config.TeaPower)),
-                                    string.IsNullOrWhiteSpace(msg) ? T("搞定收工！举起香槟撒星星庆祝 🥂✨", "All done! Celebrating with champagne & stars 🥂✨") : msg, 20);
+                                _config.CompletedTasksCount++;
+                                _config.TeaPower = Math.Max(0, _config.TeaPower - 3);
+                                SaveConfig();
+                                UpdateTeaButtonVisual();
+                                if (_config.TeaPower <= 0)
+                                {
+                                    _liveAgentState = PetState.Blocked;
+                                    ShowBubble(
+                                        T("👻 干完这单" + ResNameZh() + "耗尽罢工啦!", "👻 Task Done · Out of " + ResNameEn() + "!"),
+                                        T("最后一点" + DrinkZh() + "能量也烧干了（剩余 0 点）！快喂" + DrinkZh() + "续命 (┻━┻)",
+                                          "Final drop of " + DrinkEn() + " burned (0 left)! Feed " + DrinkEn() + " to resume (┻━┻)"), 55);
+                                }
+                                else
+                                {
+                                    EnterReadyState(12);
+                                    ShowBubble(
+                                        T(string.Format("🏆 任务完成! [{0}剩 {1}]", ResUnitZh(), _config.TeaPower),
+                                          string.Format("🏆 Done! [{0} {1}]", ResNameEn(), _config.TeaPower)),
+                                        string.IsNullOrWhiteSpace(msg) ? T("搞定收工！举起香槟撒星星庆祝 🥂✨", "All done! Celebrating with champagne & stars 🥂✨") : msg, 20);
+                                }
                             }
                         }
                         else if (st == "blocked")
@@ -4557,9 +4607,15 @@ namespace AibaiIIUPet
                         _jellyScaleY = 0.86;
                         RedrawPixelSprite(0.0);
                         if (string.Equals(display, "memory_panel", StringComparison.OrdinalIgnoreCase))
+                        {
                             ShowMemoryPanel(title, text);
+                        }
                         else
+                        {
+                            _petBridgeInFlight = false;
+                            _suppressReadyUntilUtc = DateTime.UtcNow.AddSeconds(6);
                             ShowBubble(title, text, GetAiBubbleStaySec());
+                        }
                     }));
                 }
                 else if (path == "/control")
