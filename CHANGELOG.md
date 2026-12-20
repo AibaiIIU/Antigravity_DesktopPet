@@ -2,6 +2,12 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
+## [1.0.7] - 2026-12-20
+
+### Updated / 更新
+- **Added `Gemini Helium` & Refreshed Official Antigravity Model Catalog (`Section 2.1 ~ 2.3`)**: Synced the Control Panel model selector with the latest official Antigravity models (`https://antigravity.google/docs/models.md`), adding **`Gemini Helium` (`gemini-helium`)** with full `Low / Medium / High / XHigh` thinking effort support, refreshing labels & Orchestrator options (`Orchestrator Neon` / `Orchestrator Carbon`), and updating fresh-install defaults for **Chat** and **Explore** to `gemini-helium-low` (all-plan compatible, preserving existing user configs).
+- **Bridge Badge & Model Normalization (`scripts/agy-ai-bridge.mjs`)**: Added `[Helium·*]` reply badges (`shortModelBadge`) and defensive `gemini-4-helium*` -> `gemini-helium*` normalization (`normalizeAgyModel`). *Section 6 External OpenAI-compatible API settings remain unchanged.*
+
 ## [1.0.6] - 2026-12-13
 
 ### Added & Improved / 新增与优化

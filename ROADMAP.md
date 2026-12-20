@@ -9,15 +9,25 @@ flowchart LR
     V102 --> V103["v1.0.3 Release\nUpdated Antigravity Model List\nPer-Scenario Thinking Effort Picker\nVision & Chat Default to Low"]
     V103 --> V104["v1.0.4 Release\nSkin-Aligned AI Persona Prompts\nCoffee vs Tea Quotes · Champagne Ready"]
     V104 --> V105["v1.0.5 Release\nCustom Pet Name & AI Persona Box\nOne-Click Copy Starter Template\nSide Memory Panel & Ready Timeout"]
-    V105 --> V106["v1.0.6 Current\nZero False Celebration on Roast/Explore\nDual-Mode Session + Auto-Archive Cleanup\nTask-Safe Auto-Roast Suppression"]
-    V106 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
+    V105 --> V106["v1.0.6 Release\nZero False Celebration on Roast/Explore\nDual-Mode Session + Auto-Archive Cleanup\nTask-Safe Auto-Roast Suppression"]
+    V106 --> V107["v1.0.7 Current\nAdded Gemini Helium Model\nUpdated Official Model Catalog\nAll-Plan Low-Effort Defaults"]
+    V107 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
     V11 --> V12["v1.2.0 Planned\nGIF / APNG Animated Skins\nCozy Sound Effects (SFX)\nSwitchable Bubble Themes"]
     V12 --> V13["v1.3.0 Future\nPer-Monitor Mixed-DPI Polish\nCommunity Webhooks & Tool Cards\nMCP Extension API"]
 ```
 
 ---
 
-## ✅ v1.0.6 — Ephemeral Hook Fix, Dual-Mode Session & Task-Safe Auto-Roast (Current)
+## ✅ v1.0.7 — Gemini Helium & Updated Antigravity Model Catalog (Current)
+
+Synced the Antigravity-channel model catalog with the latest official release (`https://antigravity.google/docs/models.md`, leaving Section 6 External API unchanged):
+
+- **Added `Gemini Helium` (`gemini-helium`)**: Full `Low / Medium / High / XHigh` thinking effort support, refreshed model labels & Orchestrator options, `[Helium·*]` reply badges, and defensive `gemini-4-helium*` normalization.
+- **All-Plan Fresh-Install Defaults**: Defaulted Chat and Explore to `gemini-helium-low` while keeping Vision at `gemini-4-hydrogen-low` (existing personal `config.json` files stay untouched).
+
+---
+
+## ✅ v1.0.6 — Ephemeral Hook Fix, Dual-Mode Session & Task-Safe Auto-Roast
 
 Hardened background session handling, eliminated unwanted interruptions during active coding tasks, and kept local conversation logs clutter-free:
 

@@ -288,6 +288,7 @@ function normalizeAgyModel(modelId, fallback = 'gemini-4-hydrogen-low') {
   if (lower === 'flash_lite') return 'gemini-4-neon-low';
   if (lower === 'pro' || lower === 'gemini-4-argon-high') return 'gemini-4-neon-low';
   if (lower.startsWith('gemini-4-hydrogen-tiered-')) return raw.replace(/gemini-4-hydrogen-tiered-/i, 'gemini-4-hydrogen-');
+  if (lower.startsWith('gemini-4-helium')) return raw.replace(/gemini-4-helium/i, 'gemini-helium');
   return raw;
 }
 
@@ -299,7 +300,8 @@ function shortModelBadge(modelId) {
   if (m === 'gemini-pro-orchestrator') return 'Orch·Carbon';
 
   let name = norm;
-  if (m.includes('hydrogen')) name = 'Hydrogen';
+  if (m.includes('helium')) name = 'Helium';
+  else if (m.includes('hydrogen')) name = 'Hydrogen';
   else if (m.includes('neon') || m === 'flash_lite') name = 'Neon';
   else if (m.includes('carbon')) name = 'Carbon';
   else if (m.includes('sonnet')) name = 'Sonnet 5.5';

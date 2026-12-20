@@ -82,8 +82,8 @@ namespace AibaiIIUPet
             RoastEngine = "agy_local";
             AgyModelTier = "gemini-4-hydrogen-low";
             VisionModel = "gemini-4-hydrogen-low";
-            ChatModel = "gemini-4-neon-low";
-            ExploreModel = "gemini-4-neon-low";
+            ChatModel = "gemini-helium-low";
+            ExploreModel = "gemini-helium-low";
             AutoRoastIntervalMin = 15;
             CompactThreshold = 6;
             KnowledgeRoots = new List<string>
@@ -1738,8 +1738,8 @@ namespace AibaiIIUPet
             headerStack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.6 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
-                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.6 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
+                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.7 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
+                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.7 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(isAgyTheme
@@ -1955,11 +1955,11 @@ namespace AibaiIIUPet
             stack.Children.Add(MakeLabel(I18n.T(L, "2.1 👀 看屏识图锐评 Antigravity 模型 & 思考程度（默认 Low 足够日常识图）", "2.1 👀 Screen Vision Antigravity Model & Thinking Effort")));
             stack.Children.Add(BuildAgyModelRow(_cfg.VisionModel, "gemini-4-hydrogen-low", L, out _visionModelBox, out _visionEffortBox));
 
-            stack.Children.Add(MakeLabel(I18n.T(L, "2.2 💬 桌面聊天问答 Antigravity 模型 & 思考程度（默认 Low 省额快速）", "2.2 💬 Desktop Chat Antigravity Model & Thinking Effort")));
-            stack.Children.Add(BuildAgyModelRow(_cfg.ChatModel, "gemini-4-neon-low", L, out _chatModelBox, out _chatEffortBox));
+            stack.Children.Add(MakeLabel(I18n.T(L, "2.2 💬 桌面聊天问答 Antigravity 模型 & 思考程度（默认 Helium Low 快速省额）", "2.2 💬 Desktop Chat Antigravity Model & Thinking Effort")));
+            stack.Children.Add(BuildAgyModelRow(_cfg.ChatModel, "gemini-helium-low", L, out _chatModelBox, out _chatEffortBox));
 
             stack.Children.Add(MakeLabel(I18n.T(L, "2.3 🧭 探索资料圈 & /compact 压缩 Antigravity 模型 & 思考程度", "2.3 🧭 Explore & /compact Antigravity Model & Thinking Effort")));
-            stack.Children.Add(BuildAgyModelRow(_cfg.ExploreModel, "gemini-4-neon-low", L, out _exploreModelBox, out _exploreEffortBox));
+            stack.Children.Add(BuildAgyModelRow(_cfg.ExploreModel, "gemini-helium-low", L, out _exploreModelBox, out _exploreEffortBox));
 
             stack.Children.Add(MakeLabel(I18n.T(L, "2.4 后台临时会话清理方式（归档可消除 unavailable 弹窗）", "2.4 Ephemeral Session Cleanup Mode")));
             _cleanupModeBox = new ComboBox { Margin = new Thickness(0, 4, 0, 10), Padding = new Thickness(5) };
@@ -2269,13 +2269,13 @@ namespace AibaiIIUPet
         private static bool SupportsThinkingEffort(string baseId)
         {
             string l = (baseId ?? "").Trim().ToLowerInvariant();
-            return l == "gemini-4-hydrogen" || l == "gemini-4-neon" || l == "gemini-4-carbon" || l == "claude-sonnet-5-5" || l == "claude-opus-5-5";
+            return l == "gemini-helium" || l == "gemini-4-hydrogen" || l == "gemini-4-neon" || l == "gemini-4-carbon" || l == "claude-sonnet-5-5" || l == "claude-opus-5-5";
         }
 
         private static bool SupportsXHighEffort(string baseId)
         {
             string l = (baseId ?? "").Trim().ToLowerInvariant();
-            return l == "gemini-4-hydrogen" || l == "gemini-4-neon";
+            return l == "gemini-helium" || l == "gemini-4-hydrogen" || l == "gemini-4-neon";
         }
 
         private static string NormalizeModelId(string raw, string fallback)
@@ -2335,16 +2335,16 @@ namespace AibaiIIUPet
         private static ComboBox CreateAgyModelComboBox(string baseModel, string lang)
         {
             var box = new ComboBox { IsEditable = true, Padding = new Thickness(5) };
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🚀 Gemini 4 Hydrogen (高速多模态 · 识图推荐) [gemini-4-hydrogen]", "🚀 Gemini 4 Hydrogen (Fast Vision) [gemini-4-hydrogen]"), Tag = "gemini-4-hydrogen" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🪶 Gemini 4 Neon (极速超轻量 · 聊天/省额推荐) [gemini-4-neon]", "🪶 Gemini 4 Neon (Ultra Light Quota) [gemini-4-neon]"), Tag = "gemini-4-neon" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "💎 Gemini 4 Carbon (深度推理旗舰) [gemini-4-carbon]", "💎 Gemini 4 Carbon (Deep Reasoning) [gemini-4-carbon]"), Tag = "gemini-4-carbon" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "⚡ Gemini Helium (高速高效 · 全计划可用/新上线) [gemini-helium]", "⚡ Gemini Helium (Fast & Efficient · All Plans · New) [gemini-helium]"), Tag = "gemini-helium" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🚀 Gemini 4 Hydrogen (高速多模态 · 全计划可用) [gemini-4-hydrogen]", "🚀 Gemini 4 Hydrogen (Fast Vision · All Plans) [gemini-4-hydrogen]"), Tag = "gemini-4-hydrogen" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🌟 Gemini 4 Neon (Gemini 旗舰推理 · Pro/Ultra) [gemini-4-neon]", "🌟 Gemini 4 Neon (Flagship Reasoning · Pro/Ultra) [gemini-4-neon]"), Tag = "gemini-4-neon" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "💎 Gemini 4 Carbon (前沿深度推理 · Pro/Ultra) [gemini-4-carbon]", "💎 Gemini 4 Carbon (Frontier Reasoning · Pro/Ultra) [gemini-4-carbon]"), Tag = "gemini-4-carbon" });
             box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "✨ Claude Sonnet 5.5 (均衡主力模型) [claude-sonnet-5-5]", "✨ Claude Sonnet 5.5 (Balanced Flagship) [claude-sonnet-5-5]"), Tag = "claude-sonnet-5-5" });
             box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🎭 Claude Opus 5.5 (Claude 旗舰模型) [claude-opus-5-5]", "🎭 Claude Opus 5.5 (Claude Flagship) [claude-opus-5-5]"), Tag = "claude-opus-5-5" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🧭 Orchestrator Neon (轻量编排 · 固定档) [gemini-pro-orchestrator-neon]", "🧭 Orchestrator Neon (Fixed Tier) [gemini-pro-orchestrator-neon]"), Tag = "gemini-pro-orchestrator-neon" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🧭 Orchestrator Argon (均衡编排 · 固定档) [gemini-pro-orchestrator-argon]", "🧭 Orchestrator Argon (Fixed Tier) [gemini-pro-orchestrator-argon]"), Tag = "gemini-pro-orchestrator-argon" });
-            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🧭 Orchestrator Carbon (深度编排 · 固定档) [gemini-pro-orchestrator]", "🧭 Orchestrator Carbon (Fixed Tier) [gemini-pro-orchestrator]"), Tag = "gemini-pro-orchestrator" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🧭 Orchestrator (Neon) (规划+执行编排 · 固定档) [gemini-pro-orchestrator-neon]", "🧭 Orchestrator (Neon) (Planner+Executor · Fixed) [gemini-pro-orchestrator-neon]"), Tag = "gemini-pro-orchestrator-neon" });
+            box.Items.Add(new ComboBoxItem { Content = I18n.T(lang, "🧭 Orchestrator (Carbon) (规划+执行编排 · 固定档) [gemini-pro-orchestrator]", "🧭 Orchestrator (Carbon) (Planner+Executor · Fixed) [gemini-pro-orchestrator]"), Tag = "gemini-pro-orchestrator" });
 
-            SelectOrSetEditableCombo(box, string.IsNullOrWhiteSpace(baseModel) ? "gemini-4-hydrogen" : baseModel);
+            SelectOrSetEditableCombo(box, string.IsNullOrWhiteSpace(baseModel) ? "gemini-helium" : baseModel);
             return box;
         }
 
@@ -2492,8 +2492,8 @@ namespace AibaiIIUPet
             _cfg.ManualModeLock = modeItem != null ? Convert.ToString(modeItem.Tag) : "auto";
             _cfg.RoastEngine = engItem != null ? Convert.ToString(engItem.Tag) : "agy_local";
             _cfg.VisionModel = ComposeAgyModelId(_visionModelBox, _visionEffortBox, "gemini-4-hydrogen-low");
-            _cfg.ChatModel = ComposeAgyModelId(_chatModelBox, _chatEffortBox, "gemini-4-neon-low");
-            _cfg.ExploreModel = ComposeAgyModelId(_exploreModelBox, _exploreEffortBox, "gemini-4-neon-low");
+            _cfg.ChatModel = ComposeAgyModelId(_chatModelBox, _chatEffortBox, "gemini-helium-low");
+            _cfg.ExploreModel = ComposeAgyModelId(_exploreModelBox, _exploreEffortBox, "gemini-helium-low");
             _cfg.AgyModelTier = _cfg.VisionModel;
             _cfg.EphemeralCleanupMode = cleanItem != null ? Convert.ToString(cleanItem.Tag) : "archive";
 
@@ -4468,7 +4468,7 @@ namespace AibaiIIUPet
                     {
                         ok = true,
                         running = true,
-                        version = "1.0.6",
+                        version = "1.0.7",
                         petName = _config.PetName,
                         customPersonaEnabled = !string.IsNullOrWhiteSpace(_config.CustomPersona),
                         activeSkin = _config.ActiveSkin,
