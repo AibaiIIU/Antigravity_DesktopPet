@@ -14,7 +14,7 @@ const PORT = 47821;
 
 const SKIP_DIRS = new Set([
   'node_modules', '.git', '.vs', '__pycache__', 'venv', 'site-packages',
-  'AibaiIIU_Pet_Env', 'Antigravity_DesktopPet_Env', 'PanelProfile', 'tmp'
+  'Antigravity_DesktopPet_Env', 'PanelProfile', 'tmp'
 ]);
 
 function httpReq(method, urlPath, payload = null) {
@@ -83,7 +83,7 @@ function extractDocxText(filePath, maxChars = 2500) {
 }
 
 function exploreDirectory(targetDir, maxDepth = 2, curDepth = 0) {
-  if (!fs.existsSync(targetDir)) return { error: `目录不存在: ${targetDir}` };
+  if (!fs.existsSync(targetDir)) return { error: `Directory not found: ${targetDir}` };
   const items = [];
   const entries = fs.readdirSync(targetDir, { withFileTypes: true });
   for (const ent of entries.slice(0, 60)) {
@@ -106,18 +106,18 @@ function exploreDirectory(targetDir, maxDepth = 2, curDepth = 0) {
 }
 
 function readDocumentSnippet(filePath, maxChars = 2500) {
-  if (!fs.existsSync(filePath)) return { ok: false, error: `文件不存在: ${filePath}` };
+  if (!fs.existsSync(filePath)) return { ok: false, error: `File not found: ${filePath}` };
   const ext = path.extname(filePath).toLowerCase();
   if (ext === '.docx') {
     try {
       return { ok: true, path: filePath, content: extractDocxText(filePath, maxChars) };
     } catch (e) {
-      return { ok: false, error: `解析 docx 失败: ${e.message}` };
+      return { ok: false, error: `Failed to parse docx: ${e.message}` };
     }
   }
   const textExts = new Set(['.md', '.txt', '.json', '.py', '.m', '.c', '.cpp', '.h', '.cs', '.js', '.mjs', '.ts', '.html', '.csv', '.ini', '.yaml', '.yml']);
   if (!textExts.has(ext)) {
-    return { ok: false, error: `二进制或非纯文本格式 (${ext})，图片/PDF 可直接用内置 read_file 查看` };
+    return { ok: false, error: `Binary or unsupported non-text format (${ext}); use read_file for images/PDFs.` };
   }
   const raw = fs.readFileSync(filePath, 'utf8').replace(/^\uFEFF/, '');
   return { ok: true, path: filePath, truncated: raw.length > maxChars, content: raw.slice(0, maxChars) };
@@ -126,32 +126,39 @@ function readDocumentSnippet(filePath, maxChars = 2500) {
 const TOOLS = [
   {
     name: 'aibai_status',
-    description: 'Get current Antigravity Desktop Pet status, active skin, language, pose state, Tea Energy, and memory stats.',
+    description: 'Get current Antigravity Desktop Pet status, pet name, active skin, language, pose state, Quota/Tea Energy, memory stats, and live multi-project monitor counts.',
     inputSchema: { type: 'object', properties: {} }
   },
   {
     name: 'aibai_control',
-    description: 'Control Antigravity Desktop Pet: switch pose (auto/idle/thinking/coding/geek/ready/blocked/nap), switch skin/language, feed tea (feed), screen roast (roast), explore workspace (explore), /compact, show/hide.',
+    description: 'Control Antigravity Desktop Pet: switch pose (mode: auto/idle/thinking/coding/geek/ready/blocked/nap), toggle/show/hide/refresh Multi-Project Live Monitor (monitor/monitor_show/monitor_hide/monitor_refresh), open side Memory & Notebook panel (memory_status), switch skin/language/outfit, cycle idle activity (play), send inline chat (chat), feed coffee/tea (feed), screen vision roast (roast), explore workspace (explore), /compact, open settings, show/hide, or quit.',
     inputSchema: {
       type: 'object',
       properties: {
         action: {
           type: 'string',
-          enum: ['show', 'hide', 'feed', 'roast', 'explore', 'compact', 'settings', 'mode', 'skin', 'language', 'quit']
+          enum: [
+            'show', 'hide', 'feed', 'roast', 'explore', 'compact', 'memory_status',
+            'monitor', 'monitor_show', 'monitor_hide', 'monitor_refresh',
+            'settings', 'mode', 'skin', 'language', 'outfit', 'play', 'chat', 'quit'
+          ]
         },
-        value: { type: 'string' }
+        value: {
+          type: 'string',
+          description: 'Optional parameter for mode, skin (antigravity/classic_dango/<custom.png>), language (en/zh), outfit (auto/winter/summer/none), or chat message'
+        }
       },
       required: ['action']
     }
   },
   {
     name: 'aibai_speak',
-    description: 'Display a custom speech bubble above the Antigravity Desktop Pet.',
+    description: 'Display a custom speech bubble above the Antigravity Desktop Pet (defaults to the configured PetName when title is omitted).',
     inputSchema: {
       type: 'object',
       properties: {
-        title: { type: 'string' },
-        text: { type: 'string' }
+        title: { type: 'string', description: 'Optional bubble title (defaults to configured pet name)' },
+        text: { type: 'string', description: 'Bubble body text' }
       },
       required: ['text']
     }
@@ -213,7 +220,7 @@ rl.on('line', async (line) => {
       result: {
         protocolVersion: '2024-11-05',
         capabilities: { tools: {} },
-        serverInfo: { name: 'antigravity-pet', version: '1.0.8' }
+        serverInfo: { name: 'antigravity-pet', version: '1.0.9' }
       }
     }) + '\n');
   } else if (method === 'tools/list') {
@@ -228,7 +235,9 @@ rl.on('line', async (line) => {
       } else if (name === 'aibai_control') {
         resObj = await httpReq('POST', '/control', { action: args.action, value: args.value || '' });
       } else if (name === 'aibai_speak') {
-        resObj = await httpReq('POST', '/roast', { title: args.title || '🚀 Antigravity', text: args.text || '' });
+        const speakPayload = { text: args.text || '' };
+        if (args.title && String(args.title).trim()) speakPayload.title = String(args.title).trim();
+        resObj = await httpReq('POST', '/roast', speakPayload);
       } else if (name === 'aibai_explore_dir') {
         resObj = exploreDirectory(String(args.dirPath || ''), Math.min(3, Math.max(1, Number(args.maxDepth) || 2)));
       } else if (name === 'aibai_read_doc') {

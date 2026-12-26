@@ -1,6 +1,6 @@
 # 🎨 Custom Skin Specification & Upload Guide / 自定义形象规格与上传说明
 
-**Antigravity_DesktopPet v1.0.0** supports importing custom local desktop pet skins directly from the Control Panel, and lays the standard format foundation for the **v1.1.0 Online Community Skin Sharing Hub**.
+**Antigravity_DesktopPet (`v1.0.x`)** supports importing custom local desktop pet skins directly from the Control Panel, and lays the standard format foundation for the **v1.1.0 Online Community Skin Sharing Hub**.
 
 > [!NOTE]
 > **⚠️ Beta / Testing Notice / 测试阶段说明**
@@ -13,7 +13,7 @@
 
 | Rule / 规则项 | Specification / 规格要求 | Notes / 说明 |
 | --- | --- | --- |
-| **File Format / 文件格式** | `.png` (32-bit RGBA strongly recommended) | JPG / BMP / GIF are rejected in v1.0.0 so transparent click-through stays intact without opaque boxes.<br>仅支持透明通道 PNG；为防止矩形黑底/白底阻挡下层鼠标点击，v1.0.0 暂拒收 JPG/BMP。 |
+| **File Format / 文件格式** | `.png` (32-bit RGBA strongly recommended) | JPG / BMP / GIF are rejected in `v1.0.x` so transparent click-through stays intact without opaque boxes.<br>仅支持透明通道 PNG；为防止矩形黑底/白底阻挡下层鼠标点击，当前版本暂拒收 JPG/BMP。 |
 | **File Size / 文件体积** | `<= 5 MB` (`5,242,880 bytes`) | Ensures instant UI loading and low memory usage.<br>确保毫秒级加载与极低内存占用。 |
 | **Dimensions / 分辨率** | `32 × 32 px` to `2048 × 2048 px` | Larger dimensions are blocked cleanly with a validation prompt.<br>宽与高均须处于 `32~2048 px` 区间内。 |
 | **Alpha Noise Filtering / 边缘穿透明度阈值** | Pixels with `Alpha <= 10` are zeroed automatically | Prevents nearly-invisible drop shadows from catching mouse clicks around your character.<br>系统会自动将 `Alpha <= 10` 的极淡阴影噪点归零，保证角色周围透明区域 100% 穿透点击。 |
@@ -46,7 +46,7 @@ If you want your custom character to change poses across AI coding, thinking, er
 | **Row 2** | `Coding` (编码) | Reading or editing workspace files |
 | **Row 3** | `GeekLab` (调试) | Running commands / workspace search / explore |
 | **Row 4** | `Ready` (完成) | Task finished / tea fed celebration |
-| **Row 5** | `Blocked` (报错/罢工) | Tool error OR Tea Energy depleted (`0 pts`) |
+| **Row 5** | `Blocked` (报错/罢工) | Tool error OR Quota / Tea Energy depleted (`0 pts`) |
 | **Row 6** (Bottom) | `Nap` (打盹) | Sleep mode after 6 minutes of idle |
 
 Across each row, Columns `0 → 1 → 2 → 3` play sequentially to animate breathing, blinking, or prop motion!

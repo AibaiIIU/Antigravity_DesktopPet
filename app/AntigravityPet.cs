@@ -1744,8 +1744,8 @@ namespace AibaiIIUPet
             headerStack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.8 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
-                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.8 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
+                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.9 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
+                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.9 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(isAgyTheme
@@ -6213,7 +6213,7 @@ namespace AibaiIIUPet
                     {
                         ok = true,
                         running = true,
-                        version = "1.0.8",
+                        version = "1.0.9",
                         petName = _config.PetName,
                         customPersonaEnabled = !string.IsNullOrWhiteSpace(_config.CustomPersona),
                         activeSkin = _config.ActiveSkin,

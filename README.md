@@ -1,4 +1,4 @@
-# 🚀 Antigravity_DesktopPet (v1.0.8)
+# 🚀 Antigravity_DesktopPet (v1.0.9)
 
 **[English](README.md) | [简体中文](README_ZH.md)**
 
@@ -8,7 +8,7 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 
 ---
 
-## ✨ Key Features (v1.0.8)
+## ✨ Key Features (v1.0.9)
 
 1. **Official Antigravity Logo Skin & Separate Theme Worlds**
    - **`Antigravity` Default Skin (Pearlescent Aurora Pod & Prism UI)**: Inspired by the **Antigravity CLI / IDE 4-color levitating arch** inside a sculpted **5-tone pearlescent stasis capsule** with iridescent aurora cap/base trim, paired with soft pearl-lavender gradients and **prism-aurora outer borders** across the speech bubble, hover quick bar, inline chat box, and Control Panel, powered by **☕ Coffee** & **Quota Energy**.
@@ -57,7 +57,7 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 ## ⚡ Quick Start (Windows 10 / 11)
 
 ### Option A: One-Click Portable Install (Recommended for Antigravity IDE/CLI Integration)
-1. Download and unzip the latest release package (`Antigravity_DesktopPet_v1.0.8_Windows.zip`), or clone this repository.
+1. Download and unzip the latest release package (`Antigravity_DesktopPet_v1.0.9_Windows.zip`), or clone this repository.
 2. Run in PowerShell:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\install-portable.ps1"
@@ -77,7 +77,7 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 
 ## 🎮 Controls & Shortcuts
 
-- **Hover over pod**: Reveals quick bar (`👀 Screen`, `💬 Chat`, `🧭 Explore`, `☕ Tea`, `🔬 Pose`, `🍅 Pomo`, `⚙️ Settings`).
+- **Hover over pod**: Reveals quick bar (`👀 Screen`, `💬 Chat`, `🧭 Explore`, `📡 Mon`, `☕ Coffee/Tea`, `🔬 Pose`, `🍅 Pomo`, `⚙️ Settings`).
 - **Left Click**: Jelly bounce & cozy quote.
 - **Left Drag**: Smooth physics pendulum tilt & reposition.
 - **Right Click**: Quick menu (outfits, mini-activities, roaming toggle, poses, settings, hide, quit).

@@ -1,15 +1,16 @@
 {
   "name": "antigravity-pet",
   "displayName": "Antigravity Desktop Pet",
-  "version": "1.0.8",
-  "description": "Lightweight native Windows WPF desktop companion featuring the levitating Antigravity logo mascot, pixel-accurate transparent click-through, bilingual EN/ZH UI & AI prompts, per-task Antigravity model routing, custom local PNG/spritesheet upload, and zero-key AI screen vision + continuous workspace memory.",
+  "version": "1.0.9",
+  "description": "Lightweight native Windows WPF desktop companion featuring the pearlescent aurora Antigravity logo pod (plus Classic Dango retro tea pod), pixel-accurate transparent click-through, live multi-project process monitor with error alerts, side scrollable memory & notebook panel, bilingual EN/ZH UI & AI prompts, per-task Antigravity model routing, custom local PNG/spritesheet upload (Beta), and zero-key AI screen vision.",
   "logo": "assets/logo.svg",
   "author": {
     "name": "Antigravity Desktop Pet Contributors"
   },
   "suggestedPrompts": [
-    "Check the desktop pet status",
+    "Check the desktop pet status and active projects",
+    "Open the desktop pet multi-project live monitor",
     "Ask the desktop pet to inspect my screen",
-    "Switch the desktop pet to GeekLab pose"
+    "Open the desktop pet memory and notebook panel"
   ]
 }

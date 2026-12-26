@@ -2,6 +2,12 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
+## [1.0.9] - 2026-12-26
+
+### Improved / 优化
+- **Full MCP Control Tool Parity (`scripts/aibai-mcp-server.mjs`)**: Expanded `aibai_control` action enum to cover all **19** desktop pet `/control` actions — adding Multi-Project Live Monitor controls (`monitor`, `monitor_show`, `monitor_hide`, `monitor_refresh`), Side Memory & Notebook panel (`memory_status`), seasonal outfits (`outfit`), idle entertainment cycling (`play`), inline chat (`chat`), plus `skin` and `language`. Updated `aibai_speak` to automatically inherit the configured `PetName` when `title` is omitted, refreshed `aibai_status` telemetry description (Quota/Tea Energy + monitor counts), and standardized English error messages.
+- **Updated Skill Guide, Plugin Metadata & Docs**: Refreshed `skills/antigravity-pet/SKILL.md`, `plugin.json`, bilingual `README.md` / `README_ZH.md` (adding `📡 Mon` / `📡屏` & `☕ Coffee/Tea` to the hover quick bar list), and `docs/CUSTOM_SKIN_SPEC.md` (`v1.0.x` wording + Quota/Tea Energy alignment).
+
 ## [1.0.8] - 2026-12-26
 
 ### Added / 新增

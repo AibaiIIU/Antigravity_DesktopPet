@@ -11,15 +11,25 @@ flowchart LR
     V104 --> V105["v1.0.5 Release\nCustom Pet Name & AI Persona Box\nOne-Click Copy Starter Template\nSide Memory Panel & Ready Timeout"]
     V105 --> V106["v1.0.6 Release\nZero False Celebration on Roast/Explore\nDual-Mode Session + Auto-Archive Cleanup\nTask-Safe Auto-Roast Suppression"]
     V106 --> V107["v1.0.7 Release\nAdded Gemini Helium Model\nUpdated Official Model Catalog\nAll-Plan Low-Effort Defaults"]
-    V107 --> V108["v1.0.8 Current\nMulti-Project Live Monitor Screen\nModel-Unavailable Auto-Alert & Auto-Clear\nClick Card to Copy Full Antigravity Report"]
-    V108 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
+    V107 --> V108["v1.0.8 Release\nMulti-Project Live Monitor Screen\nModel-Unavailable Auto-Alert & Auto-Clear\nClick Card to Copy Full Antigravity Report"]
+    V108 --> V109["v1.0.9 Current\nFull 19-Action MCP Control Parity\nUpdated Skill Guide & Plugin Metadata\nBilingual Docs & Skin Spec Alignment"]
+    V109 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
     V11 --> V12["v1.2.0 Planned\nGIF / APNG Animated Skins\nCozy Sound Effects (SFX)\nSwitchable Bubble Themes"]
     V12 --> V13["v1.3.0 Future\nPer-Monitor Mixed-DPI Polish\nCommunity Webhooks & Tool Cards\nMCP Extension API"]
 ```
 
 ---
 
-## ✅ v1.0.8 — Multi-Project Live Monitor Screen & Model-Unavailable Alerts (Current)
+## ✅ v1.0.9 — Full MCP Control Parity, Skill Guide & Docs Polish (Current)
+
+Aligned companion tooling, agent skills, and documentation with every capability introduced through `v1.0.8`:
+
+- **Full 19-Action MCP Server (`scripts/aibai-mcp-server.mjs`)**: Added `monitor` / `monitor_show` / `monitor_hide` / `monitor_refresh`, `memory_status`, `outfit`, `play`, and `chat` to `aibai_control` alongside `skin` / `language`; `aibai_speak` now defaults to the configured `PetName` when `title` is omitted.
+- **Skill Guide, Plugin Manifest & Bilingual Docs**: Updated `skills/antigravity-pet/SKILL.md`, `plugin.json`, `README.md` / `README_ZH.md` hover-bar docs (`📡 Mon` / `☕ Coffee/Tea`), and `docs/CUSTOM_SKIN_SPEC.md`.
+
+---
+
+## ✅ v1.0.8 — Multi-Project Live Monitor Screen & Model-Unavailable Alerts
 
 Added real-time visibility across parallel Antigravity projects so silent model-unavailable or API errors are never missed:
 

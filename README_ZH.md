@@ -1,4 +1,4 @@
-# 🚀 Antigravity_DesktopPet (v1.0.8)
+# 🚀 Antigravity_DesktopPet (v1.0.9)
 
 **[English](README.md) | [简体中文](README_ZH.md)**
 
@@ -8,7 +8,7 @@
 
 ---
 
-## ✨ v1.0.8 核心特性
+## ✨ v1.0.9 核心特性
 
 1. **全新 Antigravity 官方拱门 Logo 主形象（珠光极光白多色渐层休眠舱 + 虹彩边框 UI）**
    - **`Antigravity` 默认主形象（珠光极光舱 + 渐层渐变 UI）**：参考 **Antigravity CLI / IDE 四色悬浮拱门 Logo** 绘制，搭载**五阶近似云瓷/冰蓝/珠光白立体阴影休眠舱**与顶底**虹彩渐层镶边**，配套上方的**珠光渐变 + 四色棱镜描边消息气泡**、**极光渐层悬停快捷操作栏**、**聊天框**及**珠光极光控制台界面与现代字体**，使用**☕ 现磨咖啡 & 额度值**作为能量体系。
@@ -54,7 +54,7 @@
 ## ⚡ 快速开始 (Windows 10 / 11)
 
 ### 方式一：一键便携安装并自动关联 Antigravity 插件（推荐）
-1. 下载解压 Release 压缩包 `Antigravity_DesktopPet_v1.0.8_Windows.zip` 或克隆本仓库。
+1. 下载解压 Release 压缩包 `Antigravity_DesktopPet_v1.0.9_Windows.zip` 或克隆本仓库。
 2. 在项目根目录执行 PowerShell 安装命令：
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\install-portable.ps1"
@@ -74,7 +74,7 @@
 
 ## 🎮 操作与快捷键
 
-- **鼠标悬停底座**：呼出快捷操作栏（`👀看屏` / `💬聊` / `🧭探索` / `☕投喂` / `🔬姿` / `🍅钟` / `⚙️设置`）。
+- **鼠标悬停底座**：呼出快捷操作栏（`👀看屏` / `💬聊` / `🧭探索` / `📡屏` / `☕咖啡/热茶` / `🔬姿` / `🍅钟` / `⚙️设置`）。
 - **左键单击**：果冻 Q 弹效果 + 弹出日常语录。
 - **左键按住拖拽**：真实钟摆阻尼倾斜，自动记忆摆放位置。
 - **右键菜单**：快速换装、切换娱乐项目、开关漫游、切换姿态、打开设置、隐藏/退出。
