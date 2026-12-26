@@ -205,8 +205,25 @@ async function main() {
   }
 
   if (alive) {
+    const convId = String(
+      payload.conversationId ||
+      payload.conversation_id ||
+      payload.sessionId ||
+      payload.session_id ||
+      process.env.ANTIGRAVITY_CONVERSATION_ID ||
+      ''
+    ).trim();
+    const errText = (() => {
+      const rawErr = payload.error || payload.tool_error;
+      if (!rawErr) return '';
+      if (typeof rawErr === 'string') return rawErr.trim().slice(0, 120);
+      if (typeof rawErr === 'object' && rawErr.message) return String(rawErr.message).trim().slice(0, 120);
+      try { return JSON.stringify(rawErr).slice(0, 120); } catch { return ''; }
+    })();
+
     if (evt === 'PreInvocation') {
       await postJson('/state', {
+        conversationId: convId,
         state: 'thinking',
         toolType: 'think',
         message: en ? '🤔 Thinking through the next steps...' : '🤔 收到指令，正在托腮思考方案...'
@@ -215,14 +232,18 @@ async function main() {
       const hasErr = Boolean(payload.error || payload.tool_error);
       if (hasErr) {
         await postJson('/state', {
+          conversationId: convId,
           state: 'blocked',
-          message: en ? '👻 Tool error! Pod smoking & flipping desk (┻━┻)' : '👻 工具报错啦！休眠舱冒黑烟灵魂出窍中 (┻━┻)'
+          message: errText
+            ? (en ? `👻 Tool error: ${errText}` : `👻 工具报错：${errText}`)
+            : (en ? '👻 Tool error! Pod smoking & flipping desk (┻━┻)' : '👻 工具报错啦！休眠舱冒黑烟灵魂出窍中 (┻━┻)')
         });
       } else {
         const toolName = payload.toolCall?.name || payload.tool_name || payload.toolName || '';
         const toolInput = payload.toolCall?.args || payload.tool_input || payload.toolInput || {};
         const info = formatToolActivity(toolName, toolInput, en);
         await postJson('/state', {
+          conversationId: convId,
           state: info.toolType === 'geek' ? 'geek' : 'coding',
           toolType: info.toolType,
           isToolCall: true,
@@ -234,11 +255,15 @@ async function main() {
       const isErr = reason === 'ERROR' || Boolean(payload.error);
       if (isErr) {
         await postJson('/state', {
+          conversationId: convId,
           state: 'blocked',
-          message: en ? '👻 Task stopped with error — check terminal~' : '👻 任务遇到报错，快看看终端发生了什么~'
+          message: errText
+            ? (en ? `🚨 Task stopped with error: ${errText}` : `🚨 对话异常中断：${errText}`)
+            : (en ? '👻 Task stopped with error — check Project Monitor~' : '👻 任务遇到报错，快打开「📡屏」查看详情~')
         });
       } else {
         await postJson('/state', {
+          conversationId: convId,
           state: 'ready',
           message: en ? '🏆 Mission complete! Raising trophy & champagne 🥂✨' : '🏆 任务搞定！高举奖杯与香槟撒星星庆祝 🥂✨'
         });

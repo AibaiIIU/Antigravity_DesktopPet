@@ -1,4 +1,4 @@
-# 🚀 Antigravity_DesktopPet (v1.0.7)
+# 🚀 Antigravity_DesktopPet (v1.0.8)
 
 **[English](README.md) | [简体中文](README_ZH.md)**
 
@@ -8,7 +8,7 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 
 ---
 
-## ✨ Key Features (v1.0.7)
+## ✨ Key Features (v1.0.8)
 
 1. **Official Antigravity Logo Skin & Separate Theme Worlds**
    - **`Antigravity` Default Skin (Pearlescent Aurora Pod & Prism UI)**: Inspired by the **Antigravity CLI / IDE 4-color levitating arch** inside a sculpted **5-tone pearlescent stasis capsule** with iridescent aurora cap/base trim, paired with soft pearl-lavender gradients and **prism-aurora outer borders** across the speech bubble, hover quick bar, inline chat box, and Control Panel, powered by **☕ Coffee** & **Quota Energy**.
@@ -38,7 +38,8 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
    > [!NOTE]
    > **🧪 Beta Features Notice (May Contain Bugs)**: Both **Channel 2 (External / Custom OpenAI-Compatible API)** and **Local Custom Skin Upload** below are currently in **Beta testing** — occasional compatibility quirks or bugs may occur. Issues and PR feedback are warmly welcome!
 
-4. **Continuous Session Memory, Side Panel & Compatible Session Reuse**
+4. **Multi-Project Live Monitor Screen, Memory Panel & Compatible Session Reuse**
+   - Click **📡 Mon** (or auto-expand when `2+` projects run) to view every running/recent Antigravity project in one floating screen — proactively alerting on **🔴 Model Unavailable / Quota / API errors** and **🟡 Stalled** runs, with configurable auto-clear for completed items (`Manual / 1m / 2m / 5m / 15m / 1h`), per-card `✕` / bulk `🧹` clear, draggable positioning + `🧲` snap-back, and click-to-copy of the **full latest Antigravity reply/error report** directly from `transcript_full.jsonl`.
    - Click **🧭 Explore** so the pet autonomously browses your configured folders (`Desktop` + workspace roots) and maintains `knowledge-notebook.md`, and open **🧠 Memory Status** (`/memory`) for a spacious left/right side-docked scrollable panel.
    - Prefers single-conversation reuse + auto `/compact` when `agy` CLI is signed in, automatically falls back to Antigravity App `ConversationService` (auto-cleaning old archived ephemeral pet sessions without affecting local memory), and suppresses timed Auto-Roast while active tasks are running.
    - Use `/compact` (manually or automatically every `N` turns), `/explore`, `/memory`, `/clear` in the inline chat box.
@@ -56,7 +57,7 @@ A lightweight, native Windows WPF desktop companion built for **Google Antigravi
 ## ⚡ Quick Start (Windows 10 / 11)
 
 ### Option A: One-Click Portable Install (Recommended for Antigravity IDE/CLI Integration)
-1. Download and unzip the latest release package (`Antigravity_DesktopPet_v1.0.7_Windows.zip`), or clone this repository.
+1. Download and unzip the latest release package (`Antigravity_DesktopPet_v1.0.8_Windows.zip`), or clone this repository.
 2. Run in PowerShell:
    ```powershell
    powershell -NoProfile -ExecutionPolicy Bypass -File ".\scripts\install-portable.ps1"

@@ -2,6 +2,14 @@
 
 All notable changes to **Antigravity_DesktopPet** will be documented in this file.
 
+## [1.0.8] - 2026-12-26
+
+### Added / 新增
+- **Multi-Project Live Process Monitor Screen (`ProjectMonitorWindow` + `AntigravityMonitorService`)**: Added a zero-spawn native C# floating dashboard that polls all active & recent Antigravity conversations across projects (`ConversationService` + tail-reading each conversation's `transcript.jsonl`), displaying each project's live status, active model badge, latest tool/step progress, and priority-pinned alerts (**`🔴 Model Unavailable / Rate Limited`**, **`🟠 Retrying / Error`**, **`🔴 Error Stopped`**, **`🟡 Quiet / Stalled`**).
+- **Proactive Error Alerting & Multi-Project Auto-Open**: Even when closed, silently checks every 12s (5s when open + instant refresh on `hook-bridge.mjs` events); pops an urgent pet bubble + highlights the monitor screen (without stealing focus) on new model-unavailable or conversation errors, displays a red `📡!N` badge on the hover bar, and optionally auto-expands when `2+` projects run simultaneously. Supports dragging the header to pin anywhere + `🧲` snap-back beside the pet.
+- **Completed-Card Auto-Clear, Single Dismiss (`✕`), Bulk Clear (`🧹`) & Restore (`👁️`)**: Completed (`Idle / Ready`) cards auto-clear from the monitor view after a configurable timer (`MonitorAutoHideIdleMin`: Manual / 1m / 2m / 5m default / 15m / 1h — never deletes original Antigravity conversations and never auto-hides errors/running tasks).
+- **One-Click Copy Full Antigravity Report (`ReadLatestFullReport`)**: Clicking any monitor card reads the un-truncated latest `PLANNER_RESPONSE.content` (or full `ERROR_MESSAGE` log) directly from `transcript_full.jsonl` / `transcript.jsonl` to clipboard with character-count confirmation.
+
 ## [1.0.7] - 2026-12-20
 
 ### Updated / 更新

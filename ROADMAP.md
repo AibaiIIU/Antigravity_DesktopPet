@@ -10,15 +10,25 @@ flowchart LR
     V103 --> V104["v1.0.4 Release\nSkin-Aligned AI Persona Prompts\nCoffee vs Tea Quotes · Champagne Ready"]
     V104 --> V105["v1.0.5 Release\nCustom Pet Name & AI Persona Box\nOne-Click Copy Starter Template\nSide Memory Panel & Ready Timeout"]
     V105 --> V106["v1.0.6 Release\nZero False Celebration on Roast/Explore\nDual-Mode Session + Auto-Archive Cleanup\nTask-Safe Auto-Roast Suppression"]
-    V106 --> V107["v1.0.7 Current\nAdded Gemini Helium Model\nUpdated Official Model Catalog\nAll-Plan Low-Effort Defaults"]
-    V107 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
+    V106 --> V107["v1.0.7 Release\nAdded Gemini Helium Model\nUpdated Official Model Catalog\nAll-Plan Low-Effort Defaults"]
+    V107 --> V108["v1.0.8 Current\nMulti-Project Live Monitor Screen\nModel-Unavailable Auto-Alert & Auto-Clear\nClick Card to Copy Full Antigravity Report"]
+    V108 --> V11["v1.1.0 Next\nOnline Community Skin Hub\nGallery · SHA-256 One-Click Install\nCreator Share Packager"]
     V11 --> V12["v1.2.0 Planned\nGIF / APNG Animated Skins\nCozy Sound Effects (SFX)\nSwitchable Bubble Themes"]
     V12 --> V13["v1.3.0 Future\nPer-Monitor Mixed-DPI Polish\nCommunity Webhooks & Tool Cards\nMCP Extension API"]
 ```
 
 ---
 
-## ✅ v1.0.7 — Gemini Helium & Updated Antigravity Model Catalog (Current)
+## ✅ v1.0.8 — Multi-Project Live Monitor Screen & Model-Unavailable Alerts (Current)
+
+Added real-time visibility across parallel Antigravity projects so silent model-unavailable or API errors are never missed:
+
+- **Zero-Spawn Live Project Monitor (`ProjectMonitorWindow` + `AntigravityMonitorService`)**: Directly polls active/recent Antigravity conversations (`ConversationService` + `transcript.jsonl`), pins errors (**`🔴 Model Unavailable`**, **`🟠 Retrying`**, **`🔴 Error Stopped`**, **`🟡 Stalled`**) to the top, auto-alerts via pet bubble + highlighted floating screen even while minimized, and supports draggable positioning + `🧲` re-docking.
+- **Smart Completed-Item Cleanup & Full Report Copy**: Configurable auto-clear timer for completed cards (`Manual / 1m / 2m / 5m / 15m / 1h`), per-card `✕` / bulk `🧹` clear + `👁️` restore (keeps original chats intact), and click-to-copy of the **full un-truncated latest Antigravity reply or error log** from `transcript_full.jsonl`.
+
+---
+
+## ✅ v1.0.7 — Gemini Helium & Updated Antigravity Model Catalog
 
 Synced the Antigravity-channel model catalog with the latest official release (`https://antigravity.google/docs/models.md`, leaving Section 6 External API unchanged):
 

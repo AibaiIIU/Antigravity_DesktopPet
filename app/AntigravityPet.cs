@@ -67,11 +67,17 @@ namespace AibaiIIUPet
         public string ActiveSkin { get; set; }           // antigravity | classic_dango | custom:<file.png>
         public string Language { get; set; }             // zh | en
         public string CustomPersona { get; set; }        // 自定义 AI 人设提示词（留空则使用当前皮肤内置人设）
+        public bool MonitorAlertOnError { get; set; }    // 监控到模型不可用/异常报错时自动弹窗告警
+        public bool AutoOpenMonitorOnMultiProject { get; set; } // 多个项目同时运行时自动展开进程监控屏
+        public int MonitorAutoHideIdleMin { get; set; }  // 已完成/待命项目自动从监控屏移除的分钟数 (0=手动, 默认 5 分钟)
 
         public PetConfig()
         {
             PetName = "antigravity_pet";
             CustomPersona = "";
+            MonitorAlertOnError = true;
+            AutoOpenMonitorOnMultiProject = true;
+            MonitorAutoHideIdleMin = 5;
             Left = -1;
             Top = -1;
             Scale = 1.0;
@@ -1738,8 +1744,8 @@ namespace AibaiIIUPet
             headerStack.Children.Add(new TextBlock
             {
                 Text = I18n.T(L,
-                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.7 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
-                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.7 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
+                    isAgyTheme ? "🚀 Antigravity 桌面宠物 v1.0.8 · 珠光极光舱控制台" : "🍵 经典琥珀小团子 · 暖茶休眠舱控制台",
+                    isAgyTheme ? "🚀 Antigravity Desktop Pet v1.0.8 · Pearlescent Pod" : "🍵 Classic Dango · Warm Tea Stasis Pod"),
                 FontSize = 15.5,
                 FontWeight = FontWeights.Bold,
                 Foreground = new SolidColorBrush(isAgyTheme
@@ -1773,6 +1779,7 @@ namespace AibaiIIUPet
             memBtnRow.Children.Add(MakeActionBtn(I18n.T(L, "🧭 探索整理资料圈", "🧭 Explore Workspace"), (s, e) => { _owner.TriggerMemoryAction("explore"); Close(); }));
             memBtnRow.Children.Add(MakeActionBtn(I18n.T(L, "🗜️ 执行 /compact 压缩", "🗜️ Run /compact"), (s, e) => { _owner.TriggerMemoryAction("compact"); Close(); }));
             memBtnRow.Children.Add(MakeActionBtn(I18n.T(L, "🧠 查看记忆状态", "🧠 Memory Status"), (s, e) => { _owner.TriggerMemoryAction("memory_status"); Close(); }));
+            memBtnRow.Children.Add(MakeActionBtn(I18n.T(L, "📡 多项目进程屏", "📡 Project Monitor"), (s, e) => { _owner.ToggleMonitorWindow(); Close(); }));
             memBtnRow.Children.Add(MakeActionBtn(I18n.T(L, "🧹 清空短期会话", "🧹 Clear Session"), (s, e) => { _owner.TriggerMemoryAction("clear_memory"); Close(); }));
             stack.Children.Add(memBtnRow);
 
@@ -2795,6 +2802,1401 @@ namespace AibaiIIUPet
     }
 
     // =========================================================================
+    // 多项目实时进程采集服务（纯 C# 本地直连 ConversationService + transcript.jsonl，零子进程开销）
+    // =========================================================================
+    internal class ProjectSessionItem
+    {
+        public string ConvId;
+        public string Title;
+        public string RunState;
+        public string ModelBadge;
+        public string Severity;       // error_model | error_api | error_retry | stalled | running | idle
+        public int Priority;          // 0=model_err, 1=api_err/retry, 2=stalled, 3=running, 4=idle
+        public string StatusLabel;
+        public string Detail;
+        public string RawError;
+        public string ErrorFingerprint;
+        public DateTime LastUpdateUtc;
+        public DateTime LatestActivityUtc;
+    }
+
+    internal class ProjectMonitorSnapshot
+    {
+        public bool Connected;
+        public string StatusMessage;
+        public DateTime FetchedAtUtc;
+        public List<ProjectSessionItem> Items;
+        public int RunningCount;
+        public int ErrorCount;
+        public int StalledCount;
+        public int HiddenIdleCount;
+
+        public ProjectMonitorSnapshot()
+        {
+            Items = new List<ProjectSessionItem>();
+            FetchedAtUtc = DateTime.UtcNow;
+        }
+    }
+
+    internal static class AntigravityMonitorService
+    {
+        private static string _cachedAddr = "";
+        private static string _cachedCsrf = "";
+        private static string _cachedAppData = "";
+
+        public static DateTime ParseIsoUtc(string iso)
+        {
+            if (string.IsNullOrWhiteSpace(iso)) return DateTime.MinValue;
+            string s = iso.Trim();
+            try
+            {
+                // .NET Framework 4.x DateTime.TryParse 不支持 9 位纳秒小数（如 .157503400Z），先截断到最多 7 位！
+                int dot = s.IndexOf('.');
+                if (dot > 0)
+                {
+                    int endFrac = dot + 1;
+                    while (endFrac < s.Length && char.IsDigit(s[endFrac])) endFrac++;
+                    int fracLen = endFrac - (dot + 1);
+                    if (fracLen > 7)
+                    {
+                        s = s.Substring(0, dot + 1 + 7) + s.Substring(endFrac);
+                    }
+                }
+                DateTime dt;
+                if (DateTime.TryParse(s, System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out dt))
+                {
+                    return dt.ToUniversalTime();
+                }
+            }
+            catch { }
+            return DateTime.MinValue;
+        }
+
+        private static bool CheckHealthz(int port)
+        {
+            if (port <= 0) return false;
+            try
+            {
+                var req = (HttpWebRequest)WebRequest.Create("http://127.0.0.1:" + port + "/healthz");
+                req.Method = "GET";
+                req.Proxy = null;
+                req.Timeout = 650;
+                req.ReadWriteTimeout = 650;
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                {
+                    return resp.StatusCode == HttpStatusCode.OK;
+                }
+            }
+            catch { return false; }
+        }
+
+        private static string PostLsApi(string address, string csrf, string method, string jsonBody, out int statusCode)
+        {
+            statusCode = 0;
+            try
+            {
+                string host = "127.0.0.1";
+                int port = 5387;
+                string[] sp = (address ?? "").Split(':');
+                if (sp.Length >= 2)
+                {
+                    if (!string.IsNullOrWhiteSpace(sp[0]) && !string.Equals(sp[0], "localhost", StringComparison.OrdinalIgnoreCase))
+                        host = sp[0];
+                    int.TryParse(sp[1], out port);
+                }
+                var req = (HttpWebRequest)WebRequest.Create("http://" + host + ":" + port + "/product.v1.ConversationService/" + method);
+                req.Method = "POST";
+                req.Proxy = null;
+                req.Timeout = 3000;
+                req.ReadWriteTimeout = 3000;
+                req.ContentType = "application/json";
+                req.Headers.Add("Connect-Protocol-Version", "1");
+                req.Headers.Add("x-antigravity-csrf-token", csrf ?? "");
+                req.Headers.Add("x-codeium-csrf-token", csrf ?? "");
+                byte[] buf = Encoding.UTF8.GetBytes(jsonBody ?? "{}");
+                req.ContentLength = buf.Length;
+                using (var st = req.GetRequestStream()) st.Write(buf, 0, buf.Length);
+                using (var resp = (HttpWebResponse)req.GetResponse())
+                {
+                    statusCode = (int)resp.StatusCode;
+                    using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8))
+                        return sr.ReadToEnd();
+                }
+            }
+            catch (WebException wex)
+            {
+                try
+                {
+                    var hr = wex.Response as HttpWebResponse;
+                    if (hr != null) statusCode = (int)hr.StatusCode;
+                }
+                catch { }
+                return "";
+            }
+            catch { return ""; }
+        }
+
+        private static bool IsPidAlive(int pid)
+        {
+            if (pid <= 0) return false;
+            try
+            {
+                using (var p = Process.GetProcessById(pid))
+                {
+                    return !p.HasExited;
+                }
+            }
+            catch { return false; }
+        }
+
+        private static bool ResolveLiveLsAuth(out string address, out string csrfToken, out string appDataDir)
+        {
+            address = "";
+            csrfToken = "";
+            string defaultAppData = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gemini", "antigravity");
+            appDataDir = defaultAppData;
+            var ser = new JavaScriptSerializer();
+
+            // 0. 优先复用内存缓存端口
+            if (!string.IsNullOrEmpty(_cachedAddr) && !string.IsNullOrEmpty(_cachedCsrf))
+            {
+                int sc;
+                PostLsApi(_cachedAddr, _cachedCsrf, "ListConversations", "{\"pageSize\":1}", out sc);
+                if (sc == 200)
+                {
+                    address = _cachedAddr;
+                    csrfToken = _cachedCsrf;
+                    appDataDir = string.IsNullOrEmpty(_cachedAppData) ? defaultAppData : _cachedAppData;
+                    return true;
+                }
+            }
+
+            // 1. 检查 ls-auth.json 缓存
+            string lsAuthPath = System.IO.Path.Combine(EnvPaths.GetBridgeDir(), "ls-auth.json");
+            Dictionary<string, object> cached = null;
+            if (File.Exists(lsAuthPath))
+            {
+                try
+                {
+                    string raw = File.ReadAllText(lsAuthPath, Encoding.UTF8).TrimStart('\uFEFF');
+                    cached = ser.Deserialize<Dictionary<string, object>>(raw);
+                }
+                catch { }
+            }
+            if (cached != null)
+            {
+                string cApp = cached.ContainsKey("appDataDir") ? Convert.ToString(cached["appDataDir"]) : "";
+                if (!string.IsNullOrWhiteSpace(cApp)) appDataDir = cApp.Replace('/', System.IO.Path.DirectorySeparatorChar);
+                string cAddr = cached.ContainsKey("address") ? Convert.ToString(cached["address"]) : "";
+                string cCsrf = cached.ContainsKey("csrfToken") ? Convert.ToString(cached["csrfToken"]) : "";
+                if (!string.IsNullOrWhiteSpace(cAddr) && !string.IsNullOrWhiteSpace(cCsrf))
+                {
+                    int sc;
+                    PostLsApi(cAddr, cCsrf, "ListConversations", "{\"pageSize\":1}", out sc);
+                    if (sc == 200)
+                    {
+                        _cachedAddr = cAddr;
+                        _cachedCsrf = cCsrf;
+                        _cachedAppData = appDataDir;
+                        address = cAddr;
+                        csrfToken = cCsrf;
+                        return true;
+                    }
+                }
+            }
+
+            // 2. 自动发现 <appDataDir>\daemon\hub_*.json 中最新存活实例
+            string daemonDir = System.IO.Path.Combine(appDataDir, "daemon");
+            if (Directory.Exists(daemonDir))
+            {
+                try
+                {
+                    var files = new List<FileInfo>(new DirectoryInfo(daemonDir).GetFiles("hub_*.json"));
+                    files.Sort((a, b) => b.LastWriteTimeUtc.CompareTo(a.LastWriteTimeUtc));
+                    int limit = Math.Min(8, files.Count);
+                    for (int i = 0; i < limit; i++)
+                    {
+                        try
+                        {
+                            string raw = File.ReadAllText(files[i].FullName, Encoding.UTF8).TrimStart('\uFEFF');
+                            var hub = ser.Deserialize<Dictionary<string, object>>(raw);
+                            if (hub == null) continue;
+                            int httpPort = hub.ContainsKey("httpPort") ? Convert.ToInt32(hub["httpPort"]) : 0;
+                            string tok = hub.ContainsKey("csrfToken") ? Convert.ToString(hub["csrfToken"]) : "";
+                            int pid = hub.ContainsKey("pid") ? Convert.ToInt32(hub["pid"]) : 0;
+                            if (httpPort <= 0 || string.IsNullOrWhiteSpace(tok)) continue;
+                            if (pid > 0 && !IsPidAlive(pid)) continue;
+                            if (!CheckHealthz(httpPort)) continue;
+
+                            string freshAddr = "127.0.0.1:" + httpPort;
+                            int sc;
+                            PostLsApi(freshAddr, tok, "ListConversations", "{\"pageSize\":1}", out sc);
+                            if (sc != 200) continue;
+
+                            _cachedAddr = freshAddr;
+                            _cachedCsrf = tok;
+                            _cachedAppData = appDataDir;
+                            address = freshAddr;
+                            csrfToken = tok;
+
+                            try
+                            {
+                                string projId = (cached != null && cached.ContainsKey("projectId")) ? Convert.ToString(cached["projectId"]) : "outside-of-project";
+                                string authJson = ser.Serialize(new
+                                {
+                                    address = freshAddr,
+                                    csrfToken = tok,
+                                    projectId = projId,
+                                    appDataDir = appDataDir.Replace('\\', '/'),
+                                    updatedAt = (long)(DateTime.UtcNow - new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc)).TotalSeconds
+                                });
+                                File.WriteAllText(lsAuthPath, authJson, new UTF8Encoding(false));
+                            }
+                            catch { }
+                            return true;
+                        }
+                        catch { }
+                    }
+                }
+                catch { }
+            }
+
+            _cachedAddr = "";
+            _cachedCsrf = "";
+            return false;
+        }
+
+        private static string FormatShortModel(string rawModel)
+        {
+            string m = (rawModel ?? "").Trim();
+            if (string.IsNullOrEmpty(m)) return "";
+            string low = m.ToLowerInvariant();
+            if (low.Contains("orchestrator-neon")) return "Orch·Neon";
+            if (low.Contains("orchestrator")) return "Orch·Carbon";
+
+            string name = m;
+            if (low.Contains("helium")) name = "Helium";
+            else if (low.Contains("hydrogen")) name = "Hydrogen";
+            else if (low.Contains("neon")) name = "Neon";
+            else if (low.Contains("carbon")) name = "Carbon";
+            else if (low.Contains("sonnet")) name = "Sonnet 5.5";
+            else if (low.Contains("opus")) name = "Opus 5.5";
+            else if (low.Contains("2.5-flash")) name = "2.5-Flash";
+            else if (name.Length > 18) name = name.Substring(0, 18);
+
+            if (low.EndsWith("-xhigh") || low.Contains("xhigh")) return name + "·XHigh";
+            if (low.EndsWith("-high") || low.Contains("(high)")) return name + "·High";
+            if (low.EndsWith("-medium") || low.Contains("(medium)")) return name + "·Med";
+            if (low.EndsWith("-low") || low.Contains("(low)")) return name + "·Low";
+            return name;
+        }
+
+        private static bool IsModelUnavailableError(string err)
+        {
+            string low = (err ?? "").ToLowerInvariant();
+            string[] kws = new[]
+            {
+                "unavailable", "capacity", "overloaded", "rate limit", "rate_limit",
+                "quota", "exhausted", "resource_exhausted", "429", "503",
+                "model not found", "not available", "too many requests", "try again later",
+                "no capacity", "model is currently", "model_not_found"
+            };
+            for (int i = 0; i < kws.Length; i++)
+            {
+                if (low.Contains(kws[i])) return true;
+            }
+            return false;
+        }
+
+        private static string TrimOneLine(string s, int maxLen)
+        {
+            if (string.IsNullOrWhiteSpace(s)) return "";
+            string clean = s.Replace("\r", " ").Replace("\n", " ").Trim();
+            while (clean.Contains("  ")) clean = clean.Replace("  ", " ");
+            if (clean.Length > maxLen) return clean.Substring(0, maxLen - 1) + "…";
+            return clean;
+        }
+
+        private static string ReadTailText(string filePath, int maxBytes)
+        {
+            try
+            {
+                if (!File.Exists(filePath)) return "";
+                using (var fs = new FileStream(filePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+                {
+                    long len = fs.Length;
+                    if (len <= 0) return "";
+                    long start = Math.Max(0, len - maxBytes);
+                    fs.Seek(start, SeekOrigin.Begin);
+                    int toRead = (int)(len - start);
+                    byte[] buf = new byte[toRead];
+                    int read = fs.Read(buf, 0, toRead);
+                    string text = Encoding.UTF8.GetString(buf, 0, read);
+                    if (start > 0)
+                    {
+                        int nl = text.IndexOf('\n');
+                        if (nl >= 0 && nl + 1 < text.Length) text = text.Substring(nl + 1);
+                    }
+                    return text;
+                }
+            }
+            catch { return ""; }
+        }
+
+        private static string FormatToolHint(string toolName, bool en)
+        {
+            string n = (toolName ?? "").Trim();
+            if (string.IsNullOrEmpty(n)) return en ? "Thinking & generating response..." : "正在思考与生成回复...";
+            string low = n.ToLowerInvariant();
+            if (low.Contains("run_command")) return en ? "Running terminal command (run_command)..." : "正在执行终端命令 (run_command)...";
+            if (low.Contains("edit_file")) return en ? "Editing source file (edit_file)..." : "正在修改代码文件 (edit_file)...";
+            if (low.Contains("write_file")) return en ? "Writing file (write_file)..." : "正在写入文件 (write_file)...";
+            if (low.Contains("read_file")) return en ? "Reading file (read_file)..." : "正在读取文档/源码 (read_file)...";
+            if (low.Contains("subagent") || low.Contains("swarm")) return en ? "Coordinating subagent (" + n + ")..." : "正在调度子代理协同 (" + n + ")...";
+            if (low.Contains("search")) return en ? "Searching (" + n + ")..." : "正在检索分析 (" + n + ")...";
+            return en ? ("Running tool: " + n + "...") : ("正在调用工具: " + n + "...");
+        }
+
+        public static ProjectMonitorSnapshot FetchLiveSnapshot(string lang)
+        {
+            bool en = I18n.IsEn(lang);
+            var snap = new ProjectMonitorSnapshot();
+            string addr, csrf, appDataDir;
+            if (!ResolveLiveLsAuth(out addr, out csrf, out appDataDir))
+            {
+                snap.Connected = false;
+                snap.StatusMessage = en
+                    ? "Antigravity client not detected. Open Antigravity to monitor live projects."
+                    : "暂未检测到运行中的 Antigravity 客户端，打开任意项目窗口后将自动同步。";
+                return snap;
+            }
+
+            int statusCode;
+            string rawList = PostLsApi(addr, csrf, "ListConversations", "{\"pageSize\":25,\"includeArchived\":false}", out statusCode);
+            if (statusCode != 200 || string.IsNullOrWhiteSpace(rawList))
+            {
+                snap.Connected = false;
+                snap.StatusMessage = en
+                    ? ("Failed to query conversations (HTTP " + statusCode + ").")
+                    : ("查询项目对话列表失败 (HTTP " + statusCode + ")。");
+                return snap;
+            }
+
+            snap.Connected = true;
+            var ser = new JavaScriptSerializer();
+            ser.MaxJsonLength = 8 * 1024 * 1024;
+            var root = ser.Deserialize<Dictionary<string, object>>(rawList);
+            var convObjs = (root != null && root.ContainsKey("conversations")) ? (root["conversations"] as object[]) : null;
+            if (convObjs == null)
+            {
+                var listObj = (root != null && root.ContainsKey("conversations")) ? (root["conversations"] as System.Collections.ArrayList) : null;
+                if (listObj != null) convObjs = listObj.ToArray();
+            }
+            if (convObjs == null) return snap;
+
+            DateTime nowUtc = DateTime.UtcNow;
+            string brainRoot = System.IO.Path.Combine(appDataDir, "brain");
+
+            for (int i = 0; i < convObjs.Length; i++)
+            {
+                var c = convObjs[i] as Dictionary<string, object>;
+                if (c == null) continue;
+                string cid = c.ContainsKey("id") ? Convert.ToString(c["id"]) : "";
+                if (string.IsNullOrWhiteSpace(cid)) continue;
+
+                var meta = c.ContainsKey("metadata") ? (c["metadata"] as Dictionary<string, object>) : null;
+                var anno = c.ContainsKey("annotations") ? (c["annotations"] as Dictionary<string, object>) : null;
+                var st = c.ContainsKey("state") ? (c["state"] as Dictionary<string, object>) : null;
+
+                // 排除桌宠自己的临时会话
+                if (HasPetEphemeralTag(meta) || HasPetEphemeralTag(anno)) continue;
+                if (anno != null && anno.ContainsKey("archived") && Convert.ToBoolean(anno["archived"])) continue;
+
+                string runState = (st != null && st.ContainsKey("runState")) ? Convert.ToString(st["runState"]) : "RUN_STATE_IDLE";
+                string updStr = (st != null && st.ContainsKey("updateTime")) ? Convert.ToString(st["updateTime"]) : "";
+                DateTime updUtc = ParseIsoUtc(updStr);
+                bool isRunning = string.Equals(runState, "RUN_STATE_RUNNING", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(runState, "RUN_STATE_CANCELLING", StringComparison.OrdinalIgnoreCase);
+
+                // 只保留正在运行中的项目 + 过去 12 小时内活跃的项目（最多 14 条）
+                if (!isRunning && updUtc > DateTime.MinValue && (nowUtc - updUtc).TotalHours > 12.0) continue;
+
+                string title = (anno != null && anno.ContainsKey("title")) ? Convert.ToString(anno["title"]) : "";
+                string summary = (st != null && st.ContainsKey("summary")) ? Convert.ToString(st["summary"]) : "";
+                if (string.IsNullOrWhiteSpace(title)) title = !string.IsNullOrWhiteSpace(summary) ? TrimOneLine(summary, 42) : ("Session " + (cid.Length > 8 ? cid.Substring(0, 8) : cid));
+                title = TrimOneLine(title, 48);
+
+                // 轻量读取该会话 transcript.jsonl 尾部 28KB 提取最新模型、工具调用与 ERROR_MESSAGE
+                string tfPath = System.IO.Path.Combine(brainRoot, cid, ".system_generated", "logs", "transcript.jsonl");
+                DateTime tfMtimeUtc = DateTime.MinValue;
+                try { if (File.Exists(tfPath)) tfMtimeUtc = File.GetLastWriteTimeUtc(tfPath); } catch { }
+
+                string lastModel = "";
+                int lastErrorStep = -1;
+                string lastErrorMsg = "";
+                DateTime lastErrorUtc = DateTime.MinValue;
+                int lastPlannerStep = -1;
+                string lastPlannerTool = "";
+                string lastPlannerContent = "";
+                DateTime lastPlannerUtc = DateTime.MinValue;
+                int lastUserStep = -1;
+
+                string tail = ReadTailText(tfPath, 28 * 1024);
+                if (!string.IsNullOrEmpty(tail))
+                {
+                    string[] lines = tail.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                    for (int li = lines.Length - 1; li >= 0; li--)
+                    {
+                        string ln = lines[li].Trim();
+                        if (!ln.StartsWith("{")) continue;
+                        try
+                        {
+                            var row = ser.Deserialize<Dictionary<string, object>>(ln);
+                            if (row == null) continue;
+                            string rowType = row.ContainsKey("type") ? Convert.ToString(row["type"]) : "";
+                            int stepIdx = row.ContainsKey("step_index") ? Convert.ToInt32(row["step_index"]) : li;
+                            DateTime rowUtc = row.ContainsKey("created_at") ? ParseIsoUtc(Convert.ToString(row["created_at"])) : DateTime.MinValue;
+
+                            if (string.Equals(rowType, "ERROR_MESSAGE", StringComparison.OrdinalIgnoreCase))
+                            {
+                                if (lastErrorStep < 0)
+                                {
+                                    lastErrorStep = stepIdx;
+                                    lastErrorUtc = rowUtc;
+                                    string eTxt = row.ContainsKey("error") ? Convert.ToString(row["error"]) : "";
+                                    if (string.IsNullOrWhiteSpace(eTxt) && row.ContainsKey("content")) eTxt = Convert.ToString(row["content"]);
+                                    string eCode = row.ContainsKey("error_code") ? Convert.ToString(row["error_code"]) : "";
+                                    if (!string.IsNullOrWhiteSpace(eCode) && !eTxt.Contains(eCode)) eTxt = "[" + eCode + "] " + eTxt;
+                                    lastErrorMsg = TrimOneLine(eTxt, 160);
+                                }
+                            }
+                            else if (string.Equals(rowType, "PLANNER_RESPONSE", StringComparison.OrdinalIgnoreCase))
+                            {
+                                if (string.IsNullOrEmpty(lastModel) && row.ContainsKey("model"))
+                                {
+                                    lastModel = FormatShortModel(Convert.ToString(row["model"]));
+                                }
+                                if (lastPlannerStep < 0)
+                                {
+                                    lastPlannerStep = stepIdx;
+                                    lastPlannerUtc = rowUtc;
+                                    if (row.ContainsKey("content"))
+                                        lastPlannerContent = TrimOneLine(Convert.ToString(row["content"]), 110);
+                                    if (row.ContainsKey("tool_calls"))
+                                    {
+                                        var tcs = row["tool_calls"] as System.Collections.ArrayList;
+                                        if (tcs != null && tcs.Count > 0)
+                                        {
+                                            var lastTc = tcs[tcs.Count - 1] as Dictionary<string, object>;
+                                            if (lastTc != null && lastTc.ContainsKey("name"))
+                                                lastPlannerTool = Convert.ToString(lastTc["name"]);
+                                        }
+                                    }
+                                }
+                            }
+                            else if (string.Equals(rowType, "USER_INPUT", StringComparison.OrdinalIgnoreCase))
+                            {
+                                if (lastUserStep < 0) lastUserStep = stepIdx;
+                            }
+
+                            if (!string.IsNullOrEmpty(lastModel) && lastPlannerStep >= 0 && lastUserStep >= 0 && lastErrorStep >= 0)
+                                break;
+                        }
+                        catch { }
+                    }
+                }
+
+                DateTime latestAct = updUtc;
+                if (tfMtimeUtc > latestAct) latestAct = tfMtimeUtc;
+                if (lastPlannerUtc > latestAct) latestAct = lastPlannerUtc;
+                if (lastErrorUtc > latestAct) latestAct = lastErrorUtc;
+
+                var item = new ProjectSessionItem
+                {
+                    ConvId = cid,
+                    Title = title,
+                    RunState = runState,
+                    ModelBadge = lastModel,
+                    LastUpdateUtc = updUtc > DateTime.MinValue ? updUtc : latestAct,
+                    LatestActivityUtc = latestAct
+                };
+
+                bool hasActiveError = lastErrorStep >= 0
+                    && lastErrorStep >= lastPlannerStep
+                    && lastErrorStep >= lastUserStep
+                    && !string.IsNullOrWhiteSpace(lastErrorMsg);
+
+                if (hasActiveError)
+                {
+                    bool modelErr = IsModelUnavailableError(lastErrorMsg);
+                    item.RawError = lastErrorMsg;
+                    item.ErrorFingerprint = cid + "|" + lastErrorStep + "|" + (lastErrorMsg.Length > 60 ? lastErrorMsg.Substring(0, 60) : lastErrorMsg);
+                    if (modelErr)
+                    {
+                        item.Priority = 0;
+                        item.Severity = "error_model";
+                        item.StatusLabel = en ? "🔴 Model Unavailable" : "🔴 模型不可用/受限";
+                    }
+                    else if (isRunning)
+                    {
+                        item.Priority = 1;
+                        item.Severity = "error_retry";
+                        item.StatusLabel = en ? "🟠 Retrying / Error" : "🟠 报错重试中";
+                    }
+                    else
+                    {
+                        item.Priority = 1;
+                        item.Severity = "error_api";
+                        item.StatusLabel = en ? "🔴 Error Stopped" : "🔴 异常中断";
+                    }
+                    item.Detail = "⚠️ " + lastErrorMsg;
+                    snap.ErrorCount++;
+                    if (isRunning) snap.RunningCount++;
+                }
+                else if (isRunning)
+                {
+                    snap.RunningCount++;
+                    double quietMin = latestAct > DateTime.MinValue ? (nowUtc - latestAct).TotalMinutes : 0.0;
+                    if (quietMin >= 3.0)
+                    {
+                        item.Priority = 2;
+                        item.Severity = "stalled";
+                        item.StatusLabel = en ? "🟡 Quiet / Stalled" : "🟡 静默/疑似卡住";
+                        int qm = (int)Math.Floor(quietMin);
+                        item.Detail = en
+                            ? ("No log updates for " + qm + "m · Last: " + FormatToolHint(lastPlannerTool, true))
+                            : ("已静默 " + qm + " 分钟无日志更新 · 最近: " + FormatToolHint(lastPlannerTool, false));
+                        snap.StalledCount++;
+                    }
+                    else
+                    {
+                        item.Priority = 3;
+                        item.Severity = "running";
+                        item.StatusLabel = en ? "🟢 Running" : "🟢 运行中";
+                        item.Detail = !string.IsNullOrEmpty(lastPlannerTool)
+                            ? FormatToolHint(lastPlannerTool, en)
+                            : (!string.IsNullOrEmpty(lastPlannerContent) ? lastPlannerContent : (en ? "Thinking & executing steps..." : "正在思考并推进任务步骤..."));
+                    }
+                }
+                else
+                {
+                    item.Priority = 4;
+                    item.Severity = "idle";
+                    item.StatusLabel = en ? "✅ Idle / Ready" : "✅ 已完成 / 待命";
+                    item.Detail = !string.IsNullOrEmpty(lastPlannerContent)
+                        ? lastPlannerContent
+                        : (en ? "Turn completed cleanly." : "本轮任务已完成，等待新指令。");
+                }
+
+                snap.Items.Add(item);
+            }
+
+            snap.Items.Sort((a, b) =>
+            {
+                int cmp = a.Priority.CompareTo(b.Priority);
+                if (cmp != 0) return cmp;
+                return b.LastUpdateUtc.CompareTo(a.LastUpdateUtc);
+            });
+            if (snap.Items.Count > 14) snap.Items.RemoveRange(14, snap.Items.Count - 14);
+            return snap;
+        }
+
+        private static bool HasPetEphemeralTag(Dictionary<string, object> dict)
+        {
+            if (dict == null || !dict.ContainsKey("tags")) return false;
+            var arr = dict["tags"] as System.Collections.ArrayList;
+            if (arr != null)
+            {
+                for (int i = 0; i < arr.Count; i++)
+                {
+                    string t = Convert.ToString(arr[i]);
+                    if (string.Equals(t, "antigravity-pet-ephemeral", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(t, "aibai-pet-ephemeral", StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+            }
+            return false;
+        }
+
+        public static string ReadLatestFullReport(string convId, bool preferError, out string reportKind)
+        {
+            reportKind = "empty";
+            if (string.IsNullOrWhiteSpace(convId)) return "";
+            string appDataDir = !string.IsNullOrWhiteSpace(_cachedAppData)
+                ? _cachedAppData
+                : System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gemini", "antigravity");
+            string logDir = System.IO.Path.Combine(appDataDir, "brain", convId, ".system_generated", "logs");
+            string[] candidates = new[]
+            {
+                System.IO.Path.Combine(logDir, "transcript_full.jsonl"),
+                System.IO.Path.Combine(logDir, "transcript.jsonl")
+            };
+
+            var ser = new JavaScriptSerializer();
+            ser.MaxJsonLength = 16 * 1024 * 1024;
+            string fallbackError = "";
+            string fallbackReport = "";
+
+            for (int ci = 0; ci < candidates.Length; ci++)
+            {
+                string fpath = candidates[ci];
+                if (!File.Exists(fpath)) continue;
+                string tail = ReadTailText(fpath, 512 * 1024);
+                if (string.IsNullOrEmpty(tail)) continue;
+                string[] lines = tail.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+                for (int li = lines.Length - 1; li >= 0; li--)
+                {
+                    string ln = lines[li].Trim();
+                    if (!ln.StartsWith("{")) continue;
+                    try
+                    {
+                        var row = ser.Deserialize<Dictionary<string, object>>(ln);
+                        if (row == null) continue;
+                        string rowType = row.ContainsKey("type") ? Convert.ToString(row["type"]) : "";
+                        string rowSource = row.ContainsKey("source") ? Convert.ToString(row["source"]) : "";
+
+                        if (string.Equals(rowType, "ERROR_MESSAGE", StringComparison.OrdinalIgnoreCase))
+                        {
+                            string eTxt = row.ContainsKey("error") ? Convert.ToString(row["error"]) : "";
+                            if (string.IsNullOrWhiteSpace(eTxt) && row.ContainsKey("content")) eTxt = Convert.ToString(row["content"]);
+                            string eCode = row.ContainsKey("error_code") ? Convert.ToString(row["error_code"]) : "";
+                            string ts = row.ContainsKey("created_at") ? Convert.ToString(row["created_at"]) : "";
+                            if (!string.IsNullOrWhiteSpace(eTxt))
+                            {
+                                string fullErr = (!string.IsNullOrWhiteSpace(eCode) && !eTxt.Contains(eCode) ? ("[" + eCode + "] ") : "") + eTxt.Trim();
+                                if (!string.IsNullOrWhiteSpace(ts)) fullErr = "[" + ts + "]\r\n" + fullErr;
+                                if (preferError)
+                                {
+                                    reportKind = "error";
+                                    return fullErr;
+                                }
+                                if (string.IsNullOrEmpty(fallbackError)) fallbackError = fullErr;
+                            }
+                        }
+                        else if (string.Equals(rowSource, "MODEL", StringComparison.OrdinalIgnoreCase)
+                            && string.Equals(rowType, "PLANNER_RESPONSE", StringComparison.OrdinalIgnoreCase)
+                            && row.ContainsKey("content"))
+                        {
+                            string content = (Convert.ToString(row["content"]) ?? "").Trim();
+                            if (!string.IsNullOrEmpty(content))
+                            {
+                                if (!preferError)
+                                {
+                                    reportKind = "report";
+                                    return content;
+                                }
+                                if (string.IsNullOrEmpty(fallbackReport)) fallbackReport = content;
+                            }
+                        }
+                    }
+                    catch { }
+                }
+            }
+
+            if (!string.IsNullOrEmpty(fallbackReport))
+            {
+                reportKind = "report";
+                return fallbackReport;
+            }
+            if (!string.IsNullOrEmpty(fallbackError))
+            {
+                reportKind = "error";
+                return fallbackError;
+            }
+            return "";
+        }
+
+        public static string FormatRelativeTime(DateTime utc, bool en)
+        {
+            if (utc <= DateTime.MinValue) return "";
+            double sec = Math.Max(0, (DateTime.UtcNow - utc).TotalSeconds);
+            if (sec < 45) return en ? "just now" : "刚刚";
+            if (sec < 3600)
+            {
+                int m = (int)Math.Floor(sec / 60.0);
+                return en ? (m + "m ago") : (m + "分钟前");
+            }
+            int h = (int)Math.Floor(sec / 3600.0);
+            return en ? (h + "h ago") : (h + "小时前");
+        }
+    }
+
+    // =========================================================================
+    // 多项目实时进程监控屏（悬浮状态大屏：高亮模型不可用/报错、支持拖拽固定或自动吸附桌宠旁）
+    // =========================================================================
+    internal class ProjectMonitorWindow : Window
+    {
+        private readonly MainPetWindow _owner;
+        private Border _outerBorder;
+        private DockPanel _headerDock;
+        private TextBlock _titleText;
+        private TextBlock _summaryPill;
+        private Border _divider;
+        private ScrollViewer _scrollViewer;
+        private StackPanel _cardsPanel;
+        private TextBlock _footerTime;
+        private CheckBox _alertErrChk;
+        private CheckBox _autoMultiChk;
+        private TextBlock _autoHideLabel;
+        private ComboBox _autoHideBox;
+        private Button _restoreBtn;
+        private Button _clearIdleBtn;
+        private Button _dockBtn;
+        private Button _refreshBtn;
+        private Button _closeBtn;
+        private int _currentAutoHideMin = 5;
+        private bool _isClosing = false;
+        private bool _isUserPinned = false;
+        private bool _isAgyTheme = true;
+        private string _lang = "zh";
+        private ProjectMonitorSnapshot _lastSnapshot;
+        private bool _updatingPrefs = false;
+
+        public ProjectMonitorWindow(MainPetWindow owner)
+        {
+            _owner = owner;
+            Title = "Live Project Monitor";
+            WindowStyle = WindowStyle.None;
+            AllowsTransparency = true;
+            Background = System.Windows.Media.Brushes.Transparent;
+            ShowInTaskbar = false;
+            ShowActivated = false;
+            ResizeMode = ResizeMode.NoResize;
+            SizeToContent = SizeToContent.Height;
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            Width = 420;
+
+            BuildUi();
+
+            KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Escape)
+                {
+                    if (_owner != null) _owner.OnMonitorManuallyDismissed();
+                    Hide();
+                }
+            };
+            Closing += (s, e) => { _isClosing = true; };
+        }
+
+        public bool IsDisposedWindow { get { return _isClosing; } }
+        public bool IsUserPinned { get { return _isUserPinned; } set { _isUserPinned = value; } }
+
+        private Button MakeHeaderBtn(string content, RoutedEventHandler onClick)
+        {
+            var btn = new Button
+            {
+                Content = content,
+                FontSize = 11.5,
+                Padding = new Thickness(6, 2, 6, 2),
+                Margin = new Thickness(4, 0, 0, 0),
+                BorderThickness = new Thickness(1),
+                Cursor = Cursors.Hand
+            };
+            btn.Click += onClick;
+            return btn;
+        }
+
+        private void BuildUi()
+        {
+            _outerBorder = new Border
+            {
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(2.0),
+                Padding = new Thickness(13, 10, 13, 10),
+                Margin = new Thickness(8)
+            };
+
+            var root = new StackPanel();
+
+            // 可拖拽标题栏
+            _headerDock = new DockPanel
+            {
+                LastChildFill = true,
+                Margin = new Thickness(0, 0, 0, 6),
+                Background = System.Windows.Media.Brushes.Transparent,
+                Cursor = Cursors.SizeAll
+            };
+            _headerDock.MouseLeftButtonDown += (s, e) =>
+            {
+                if (e.LeftButton == MouseButtonState.Pressed)
+                {
+                    try
+                    {
+                        _isUserPinned = true;
+                        DragMove();
+                    }
+                    catch { }
+                }
+            };
+
+            var btnPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+            _clearIdleBtn = MakeHeaderBtn("🧹", (s, e) =>
+            {
+                if (_owner != null) _owner.ClearAllCompletedMonitorItems();
+            });
+            _dockBtn = MakeHeaderBtn("🧲", (s, e) =>
+            {
+                _isUserPinned = false;
+                if (_owner != null) _owner.RepositionMonitorWindow();
+            });
+            _refreshBtn = MakeHeaderBtn("🔄", (s, e) =>
+            {
+                if (_owner != null) _owner.TriggerMonitorRefreshNow();
+            });
+            _closeBtn = MakeHeaderBtn("✕", (s, e) =>
+            {
+                if (_owner != null) _owner.OnMonitorManuallyDismissed();
+                Hide();
+            });
+            btnPanel.Children.Add(_clearIdleBtn);
+            btnPanel.Children.Add(_dockBtn);
+            btnPanel.Children.Add(_refreshBtn);
+            btnPanel.Children.Add(_closeBtn);
+            DockPanel.SetDock(btnPanel, Dock.Right);
+            _headerDock.Children.Add(btnPanel);
+
+            var titleStack = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
+            _titleText = new TextBlock
+            {
+                Text = "📡 多项目实时进程屏",
+                FontSize = 13.0,
+                FontWeight = FontWeights.Bold
+            };
+            _summaryPill = new TextBlock
+            {
+                Text = "正在同步...",
+                FontSize = 11.0,
+                Margin = new Thickness(0, 2, 0, 0)
+            };
+            titleStack.Children.Add(_titleText);
+            titleStack.Children.Add(_summaryPill);
+            _headerDock.Children.Add(titleStack);
+            root.Children.Add(_headerDock);
+
+            _divider = new Border { Height = 1, Margin = new Thickness(0, 0, 0, 8) };
+            root.Children.Add(_divider);
+
+            _cardsPanel = new StackPanel();
+            _scrollViewer = new ScrollViewer
+            {
+                Content = _cardsPanel,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                MaxHeight = 420
+            };
+            root.Children.Add(_scrollViewer);
+
+            // 底部控制栏（勾选开关 + 已完成自动清理定时 + 恢复按钮 + 同步时间戳）
+            var footerPanel = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var chkRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+            _alertErrChk = new CheckBox { FontSize = 10.5, Margin = new Thickness(0, 0, 12, 0), VerticalContentAlignment = VerticalAlignment.Center };
+            _autoMultiChk = new CheckBox { FontSize = 10.5, VerticalContentAlignment = VerticalAlignment.Center };
+            RoutedEventHandler prefChanged = (s, e) =>
+            {
+                if (_updatingPrefs || _owner == null) return;
+                _owner.UpdateMonitorPrefs(_alertErrChk.IsChecked == true, _autoMultiChk.IsChecked == true, GetSelectedAutoHideMin());
+            };
+            _alertErrChk.Checked += prefChanged;
+            _alertErrChk.Unchecked += prefChanged;
+            _autoMultiChk.Checked += prefChanged;
+            _autoMultiChk.Unchecked += prefChanged;
+            chkRow.Children.Add(_alertErrChk);
+            chkRow.Children.Add(_autoMultiChk);
+            footerPanel.Children.Add(chkRow);
+
+            var cleanRow = new WrapPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 4) };
+            _autoHideLabel = new TextBlock { FontSize = 10.5, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 5, 0) };
+            _autoHideBox = new ComboBox { Width = 108, FontSize = 10.5, Padding = new Thickness(4, 1, 4, 1), VerticalAlignment = VerticalAlignment.Center };
+            _autoHideBox.SelectionChanged += (s, e) =>
+            {
+                if (_updatingPrefs || _owner == null) return;
+                _currentAutoHideMin = GetSelectedAutoHideMin();
+                _owner.UpdateMonitorPrefs(_alertErrChk.IsChecked == true, _autoMultiChk.IsChecked == true, _currentAutoHideMin);
+            };
+            _restoreBtn = MakeHeaderBtn("👁️", (s, e) =>
+            {
+                if (_owner != null) _owner.RestoreHiddenMonitorItems();
+            });
+            _restoreBtn.FontSize = 10.0;
+            _restoreBtn.Padding = new Thickness(6, 1, 6, 1);
+            _restoreBtn.Margin = new Thickness(6, 0, 0, 0);
+            _restoreBtn.Visibility = Visibility.Collapsed;
+            cleanRow.Children.Add(_autoHideLabel);
+            cleanRow.Children.Add(_autoHideBox);
+            cleanRow.Children.Add(_restoreBtn);
+            footerPanel.Children.Add(cleanRow);
+
+            _footerTime = new TextBlock { FontSize = 10.0, Opacity = 0.78 };
+            footerPanel.Children.Add(_footerTime);
+            root.Children.Add(footerPanel);
+
+            _outerBorder.Child = root;
+            Content = _outerBorder;
+        }
+
+        private int GetSelectedAutoHideMin()
+        {
+            if (_autoHideBox != null)
+            {
+                var item = _autoHideBox.SelectedItem as ComboBoxItem;
+                int v;
+                if (item != null && int.TryParse(Convert.ToString(item.Tag), out v)) return v;
+            }
+            return _currentAutoHideMin;
+        }
+
+        private void PopulateAutoHideBox(bool en, int selectedMin)
+        {
+            if (_autoHideBox == null) return;
+            _updatingPrefs = true;
+            try
+            {
+                _autoHideBox.Items.Clear();
+                _autoHideBox.Items.Add(new ComboBoxItem { Content = en ? "Manual only" : "手动清理", Tag = "0" });
+                _autoHideBox.Items.Add(new ComboBoxItem { Content = en ? "After 1 min" : "1 分钟后", Tag = "1" });
+                _autoHideBox.Items.Add(new ComboBoxItem { Content = en ? "After 2 min" : "2 分钟后", Tag = "2" });
+                _autoHideBox.Items.Add(new ComboBoxItem { Content = en ? "After 5 min" : "5 分钟后", Tag = "5" });
+                _autoHideBox.Items.Add(new ComboBoxItem { Content = en ? "After 15 min" : "15 分钟后", Tag = "15" });
+                _autoHideBox.Items.Add(new ComboBoxItem { Content = en ? "After 1 hour" : "1 小时后", Tag = "60" });
+
+                string target = Convert.ToString(selectedMin);
+                bool matched = false;
+                foreach (ComboBoxItem ci in _autoHideBox.Items)
+                {
+                    if (string.Equals(Convert.ToString(ci.Tag), target, StringComparison.Ordinal))
+                    {
+                        _autoHideBox.SelectedItem = ci;
+                        matched = true;
+                        break;
+                    }
+                }
+                if (!matched && _autoHideBox.Items.Count > 3) _autoHideBox.SelectedIndex = 3;
+            }
+            finally { _updatingPrefs = false; }
+        }
+
+        public void SyncPrefs(bool alertOnError, bool autoMulti, int autoHideIdleMin)
+        {
+            _currentAutoHideMin = autoHideIdleMin;
+            _updatingPrefs = true;
+            try
+            {
+                if (_alertErrChk != null) _alertErrChk.IsChecked = alertOnError;
+                if (_autoMultiChk != null) _autoMultiChk.IsChecked = autoMulti;
+            }
+            finally { _updatingPrefs = false; }
+            PopulateAutoHideBox(I18n.IsEn(_lang), autoHideIdleMin);
+        }
+
+        public void ApplyTheme(bool agy, string lang)
+        {
+            _isAgyTheme = agy;
+            _lang = lang;
+            bool en = I18n.IsEn(lang);
+            var font = agy ? AuroraTheme.AgyFont : AuroraTheme.TeaFont;
+            this.FontFamily = font;
+
+            bool hasErrors = _lastSnapshot != null && _lastSnapshot.ErrorCount > 0;
+
+            _outerBorder.Background = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 1, 1,
+                    AuroraTheme.Stop(0.0, 250, 255, 255, 255),
+                    AuroraTheme.Stop(0.55, 250, 242, 247, 255),
+                    AuroraTheme.Stop(1.0, 250, 243, 238, 255))
+                : new SolidColorBrush(System.Windows.Media.Color.FromArgb(248, 42, 31, 24));
+            _outerBorder.BorderBrush = hasErrors
+                ? (System.Windows.Media.Brush)new SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 68, 68))
+                : (agy
+                    ? AuroraTheme.PrismBorderBrush()
+                    : new SolidColorBrush(System.Windows.Media.Color.FromRgb(218, 188, 154)));
+            _outerBorder.BorderThickness = new Thickness(hasErrors ? 2.4 : (agy ? 2.0 : 1.8));
+            _outerBorder.Effect = agy ? AuroraTheme.CardShadow(12, 3, 0.22) : null;
+
+            _titleText.Text = en ? "📡 Multi-Project Live Monitor" : "📡 多项目实时进程屏";
+            _titleText.Foreground = new SolidColorBrush(hasErrors
+                ? (agy ? System.Windows.Media.Color.FromRgb(220, 38, 38) : System.Windows.Media.Color.FromRgb(252, 165, 165))
+                : (agy ? System.Windows.Media.Color.FromRgb(37, 99, 235) : System.Windows.Media.Color.FromRgb(253, 224, 71)));
+            _titleText.FontFamily = font;
+
+            _summaryPill.Foreground = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(71, 85, 105)
+                : System.Windows.Media.Color.FromRgb(218, 188, 154));
+            _summaryPill.FontFamily = font;
+
+            _divider.Background = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromArgb(140, 148, 163, 184)
+                : System.Windows.Media.Color.FromArgb(120, 218, 188, 154));
+
+            var subFg = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(71, 85, 105)
+                : System.Windows.Media.Color.FromRgb(218, 188, 154));
+            _alertErrChk.Content = en ? "🚨 Auto-alert on errors" : "🚨 模型异常自动弹窗";
+            _alertErrChk.Foreground = subFg;
+            _alertErrChk.FontFamily = font;
+            _autoMultiChk.Content = en ? "📡 Auto-open on 2+ running" : "📡 多项目运行自动展开";
+            _autoMultiChk.Foreground = subFg;
+            _autoMultiChk.FontFamily = font;
+            if (_autoHideLabel != null)
+            {
+                _autoHideLabel.Text = en ? "Auto-clear done:" : "已完成自动移除:";
+                _autoHideLabel.Foreground = subFg;
+                _autoHideLabel.FontFamily = font;
+            }
+            if (_autoHideBox != null)
+            {
+                _autoHideBox.FontFamily = font;
+                PopulateAutoHideBox(en, _currentAutoHideMin);
+            }
+            _footerTime.Foreground = subFg;
+            _footerTime.FontFamily = font;
+
+            System.Windows.Media.Brush btnBg = agy
+                ? (System.Windows.Media.Brush)AuroraTheme.Grad(0, 0, 0, 1,
+                    AuroraTheme.Stop(0.0, 255, 255, 255),
+                    AuroraTheme.Stop(1.0, 235, 242, 254))
+                : new SolidColorBrush(System.Windows.Media.Color.FromRgb(68, 49, 37));
+            var btnFg = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(30, 41, 59)
+                : System.Windows.Media.Color.FromRgb(243, 226, 204));
+            var btnBd = new SolidColorBrush(agy
+                ? System.Windows.Media.Color.FromRgb(191, 210, 244)
+                : System.Windows.Media.Color.FromRgb(140, 104, 73));
+            foreach (var btn in new Button[] { _clearIdleBtn, _dockBtn, _refreshBtn, _closeBtn, _restoreBtn })
+            {
+                if (btn == null) continue;
+                btn.Background = btnBg;
+                btn.Foreground = btnFg;
+                btn.BorderBrush = btnBd;
+                btn.FontFamily = font;
+            }
+            if (_clearIdleBtn != null) _clearIdleBtn.ToolTip = en ? "Clear all Idle/Completed cards (keeps original chats)" : "一键清空所有「已完成/待命」记录（不会删除原对话）";
+            if (_restoreBtn != null) _restoreBtn.ToolTip = en ? "Temporarily show hidden/completed items" : "恢复显示所有近 12 小时已完成记录";
+            _dockBtn.ToolTip = en ? "Snap back beside pet" : "重新吸附到桌宠旁";
+            _refreshBtn.ToolTip = en ? "Refresh live projects now" : "立即刷新所有项目进程";
+            _closeBtn.ToolTip = en ? "Hide monitor (Esc)" : "隐藏进程屏 (Esc)";
+
+            if (_lastSnapshot != null) RenderSnapshot(_lastSnapshot);
+        }
+
+        public void RenderSnapshot(ProjectMonitorSnapshot snap)
+        {
+            _lastSnapshot = snap;
+            bool en = I18n.IsEn(_lang);
+            bool agy = _isAgyTheme;
+            var font = agy ? AuroraTheme.AgyFont : AuroraTheme.TeaFont;
+
+            bool hasErrors = snap != null && snap.ErrorCount > 0;
+            _outerBorder.BorderBrush = hasErrors
+                ? (System.Windows.Media.Brush)new SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 68, 68))
+                : (agy
+                    ? AuroraTheme.PrismBorderBrush()
+                    : new SolidColorBrush(System.Windows.Media.Color.FromRgb(218, 188, 154)));
+            _outerBorder.BorderThickness = new Thickness(hasErrors ? 2.4 : (agy ? 2.0 : 1.8));
+            _titleText.Foreground = new SolidColorBrush(hasErrors
+                ? (agy ? System.Windows.Media.Color.FromRgb(220, 38, 38) : System.Windows.Media.Color.FromRgb(252, 165, 165))
+                : (agy ? System.Windows.Media.Color.FromRgb(37, 99, 235) : System.Windows.Media.Color.FromRgb(253, 224, 71)));
+
+            _cardsPanel.Children.Clear();
+
+            if (snap == null || !snap.Connected)
+            {
+                _summaryPill.Text = en ? "⚪ Disconnected" : "⚪ 未检测到 Antigravity 服务";
+                var emptyCard = MakeStatusNoteCard(
+                    snap != null && !string.IsNullOrWhiteSpace(snap.StatusMessage)
+                        ? snap.StatusMessage
+                        : (en ? "Waiting for Antigravity client..." : "正在等待连接本地 Antigravity 服务..."),
+                    agy, font);
+                _cardsPanel.Children.Add(emptyCard);
+                _footerTime.Text = en ? "Retries automatically every 5s · Drag header to move" : "每 5 秒自动重连 · 拖动顶部栏可自由移动位置";
+                return;
+            }
+
+            if (snap.ErrorCount > 0)
+            {
+                _summaryPill.Text = en
+                    ? string.Format("🔴 {0} Alert(s) · 🟢 {1} Running · {2} Total", snap.ErrorCount, snap.RunningCount, snap.Items.Count)
+                    : string.Format("🔴 {0} 个异常告警 · 🟢 {1} 运行中 · 共 {2} 个项目", snap.ErrorCount, snap.RunningCount, snap.Items.Count);
+            }
+            else if (snap.StalledCount > 0)
+            {
+                _summaryPill.Text = en
+                    ? string.Format("🟢 {0} Running · 🟡 {1} Quiet · {2} Total", snap.RunningCount, snap.StalledCount, snap.Items.Count)
+                    : string.Format("🟢 {0} 运行中 · 🟡 {1} 静默 · 共 {2} 个项目", snap.RunningCount, snap.StalledCount, snap.Items.Count);
+            }
+            else
+            {
+                _summaryPill.Text = en
+                    ? string.Format("🟢 {0} Running · ✅ All Healthy · {1} Recent", snap.RunningCount, snap.Items.Count)
+                    : string.Format("🟢 {0} 个项目运行中 · ✅ 全部正常 · 近12h共 {1} 个", snap.RunningCount, snap.Items.Count);
+            }
+
+            if (snap.Items.Count == 0)
+            {
+                string emptyMsg = snap.HiddenIdleCount > 0
+                    ? (en
+                        ? ("All clear! " + snap.HiddenIdleCount + " completed item(s) cleared/hidden (original chats untouched).")
+                        : ("当前无运行中或异常项目（已自动收起 " + snap.HiddenIdleCount + " 条已完成记录，原对话完好保留）。"))
+                    : (en ? "No active or recent project conversations in the last 12 hours." : "最近 12 小时内暂无活跃或正在运行的项目对话。");
+                _cardsPanel.Children.Add(MakeStatusNoteCard(emptyMsg, agy, font));
+            }
+            else
+            {
+                for (int i = 0; i < snap.Items.Count; i++)
+                {
+                    _cardsPanel.Children.Add(BuildProjectCard(snap.Items[i], agy, en, font));
+                }
+            }
+
+            if (_restoreBtn != null)
+            {
+                if (snap.HiddenIdleCount > 0)
+                {
+                    _restoreBtn.Content = en ? ("👁️ Show (" + snap.HiddenIdleCount + ")") : ("👁️ 恢复(" + snap.HiddenIdleCount + ")");
+                    _restoreBtn.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    _restoreBtn.Visibility = Visibility.Collapsed;
+                }
+            }
+
+            string localTime = snap.FetchedAtUtc.ToLocalTime().ToString("HH:mm:ss");
+            _footerTime.Text = en
+                ? ("Synced " + localTime + " · 5s refresh · Drag header · Click card to copy full Antigravity report")
+                : ("同步于 " + localTime + " · 5秒刷新 · 拖顶栏移动 · 点卡片复制完整 Antigravity 报告");
+        }
+
+        private static Border MakeStatusNoteCard(string msg, bool agy, System.Windows.Media.FontFamily font)
+        {
+            return new Border
+            {
+                Background = new SolidColorBrush(agy
+                    ? System.Windows.Media.Color.FromArgb(190, 241, 245, 253)
+                    : System.Windows.Media.Color.FromArgb(190, 58, 42, 32)),
+                BorderBrush = new SolidColorBrush(agy
+                    ? System.Windows.Media.Color.FromRgb(203, 213, 225)
+                    : System.Windows.Media.Color.FromRgb(120, 88, 62)),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(10, 10, 10, 10),
+                Child = new TextBlock
+                {
+                    Text = msg,
+                    FontFamily = font,
+                    FontSize = 11.5,
+                    TextWrapping = TextWrapping.Wrap,
+                    Foreground = new SolidColorBrush(agy
+                        ? System.Windows.Media.Color.FromRgb(71, 85, 105)
+                        : System.Windows.Media.Color.FromRgb(218, 188, 154))
+                }
+            };
+        }
+
+        private Border BuildProjectCard(ProjectSessionItem item, bool agy, bool en, System.Windows.Media.FontFamily font)
+        {
+            bool isErr = item.Severity == "error_model" || item.Severity == "error_api";
+            bool isWarn = item.Severity == "error_retry" || item.Severity == "stalled";
+            bool isRun = item.Severity == "running";
+
+            System.Windows.Media.Color bgCol;
+            System.Windows.Media.Color bdCol;
+            System.Windows.Media.Color badgeFg;
+            if (isErr)
+            {
+                bgCol = agy ? System.Windows.Media.Color.FromArgb(245, 254, 242, 242) : System.Windows.Media.Color.FromArgb(235, 86, 26, 26);
+                bdCol = agy ? System.Windows.Media.Color.FromRgb(248, 113, 113) : System.Windows.Media.Color.FromRgb(239, 68, 68);
+                badgeFg = agy ? System.Windows.Media.Color.FromRgb(185, 28, 28) : System.Windows.Media.Color.FromRgb(254, 202, 202);
+            }
+            else if (isWarn)
+            {
+                bgCol = agy ? System.Windows.Media.Color.FromArgb(240, 255, 251, 235) : System.Windows.Media.Color.FromArgb(225, 82, 54, 22);
+                bdCol = agy ? System.Windows.Media.Color.FromRgb(251, 191, 36) : System.Windows.Media.Color.FromRgb(217, 119, 6);
+                badgeFg = agy ? System.Windows.Media.Color.FromRgb(180, 83, 9) : System.Windows.Media.Color.FromRgb(253, 230, 138);
+            }
+            else if (isRun)
+            {
+                bgCol = agy ? System.Windows.Media.Color.FromArgb(235, 240, 253, 244) : System.Windows.Media.Color.FromArgb(215, 34, 58, 42);
+                bdCol = agy ? System.Windows.Media.Color.FromRgb(134, 239, 172) : System.Windows.Media.Color.FromRgb(52, 211, 153);
+                badgeFg = agy ? System.Windows.Media.Color.FromRgb(21, 128, 61) : System.Windows.Media.Color.FromRgb(110, 231, 183);
+            }
+            else
+            {
+                bgCol = agy ? System.Windows.Media.Color.FromArgb(215, 248, 250, 252) : System.Windows.Media.Color.FromArgb(195, 56, 41, 32);
+                bdCol = agy ? System.Windows.Media.Color.FromRgb(203, 213, 225) : System.Windows.Media.Color.FromRgb(115, 86, 62);
+                badgeFg = agy ? System.Windows.Media.Color.FromRgb(71, 85, 105) : System.Windows.Media.Color.FromRgb(218, 188, 154);
+            }
+
+            var card = new Border
+            {
+                Background = new SolidColorBrush(bgCol),
+                BorderBrush = new SolidColorBrush(bdCol),
+                BorderThickness = new Thickness(isErr ? 1.6 : 1.0),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(9, 7, 9, 7),
+                Margin = new Thickness(0, 0, 0, 6),
+                Cursor = Cursors.Hand,
+                ToolTip = (isErr || item.Severity == "error_retry")
+                    ? (en ? "Click to copy full Antigravity error details" : "点击复制该对话完整报错信息")
+                    : (en ? "Click to copy latest full Antigravity reply/report" : "点击复制该对话最新完整 Antigravity 回复报告")
+            };
+
+            var stack = new StackPanel();
+            var topRow = new DockPanel { LastChildFill = true };
+
+            bool canDismiss = item.Severity == "idle" || item.Severity == "error_model" || item.Severity == "error_api";
+            if (canDismiss)
+            {
+                var dismissBtn = new Button
+                {
+                    Content = "✕",
+                    FontFamily = font,
+                    FontSize = 9.5,
+                    Padding = new Thickness(4, 0, 4, 0),
+                    Margin = new Thickness(6, 0, 0, 0),
+                    Background = System.Windows.Media.Brushes.Transparent,
+                    BorderThickness = new Thickness(0),
+                    Foreground = new SolidColorBrush(agy
+                        ? System.Windows.Media.Color.FromRgb(100, 116, 139)
+                        : System.Windows.Media.Color.FromRgb(205, 178, 148)),
+                    Cursor = Cursors.Hand,
+                    VerticalAlignment = VerticalAlignment.Center,
+                    ToolTip = item.Severity == "idle"
+                        ? (en ? "Dismiss from monitor (keeps original conversation)" : "从监控屏移除此已完成项（不会删除原对话）")
+                        : (en ? "Acknowledge & dismiss this error (re-alerts on new error)" : "确认并忽略此条旧报错（有新报错会再次提醒）")
+                };
+                dismissBtn.MouseLeftButtonUp += (s, ev) => { ev.Handled = true; };
+                dismissBtn.Click += (s, ev) => { ev.Handled = true; if (_owner != null) _owner.DismissMonitorItem(item); };
+                DockPanel.SetDock(dismissBtn, Dock.Right);
+                topRow.Children.Add(dismissBtn);
+            }
+
+            string metaRight = "";
+            if (!string.IsNullOrEmpty(item.ModelBadge)) metaRight += item.ModelBadge;
+            string ago = AntigravityMonitorService.FormatRelativeTime(item.LastUpdateUtc, en);
+            if (!string.IsNullOrEmpty(ago)) metaRight += (string.IsNullOrEmpty(metaRight) ? "" : " · ") + ago;
+
+            var rightTxt = new TextBlock
+            {
+                Text = metaRight,
+                FontFamily = font,
+                FontSize = 10.0,
+                Foreground = new SolidColorBrush(agy
+                    ? System.Windows.Media.Color.FromRgb(100, 116, 139)
+                    : System.Windows.Media.Color.FromRgb(205, 178, 148)),
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(6, 0, 0, 0)
+            };
+            DockPanel.SetDock(rightTxt, Dock.Right);
+            topRow.Children.Add(rightTxt);
+
+            var statusTxt = new TextBlock
+            {
+                Text = item.StatusLabel,
+                FontFamily = font,
+                FontSize = 10.5,
+                FontWeight = FontWeights.Bold,
+                Foreground = new SolidColorBrush(badgeFg),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            topRow.Children.Add(statusTxt);
+            stack.Children.Add(topRow);
+
+            var titleTxt = new TextBlock
+            {
+                Text = item.Title,
+                FontFamily = font,
+                FontSize = 12.0,
+                FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 2, 0, 2),
+                Foreground = new SolidColorBrush(agy
+                    ? System.Windows.Media.Color.FromRgb(15, 23, 42)
+                    : System.Windows.Media.Color.FromRgb(255, 247, 237))
+            };
+            stack.Children.Add(titleTxt);
+
+            var detailTxt = new TextBlock
+            {
+                Text = item.Detail ?? "",
+                FontFamily = font,
+                FontSize = 11.0,
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = new SolidColorBrush(isErr
+                    ? (agy ? System.Windows.Media.Color.FromRgb(185, 28, 28) : System.Windows.Media.Color.FromRgb(254, 202, 202))
+                    : (agy ? System.Windows.Media.Color.FromRgb(51, 65, 85) : System.Windows.Media.Color.FromRgb(235, 214, 190)))
+            };
+            stack.Children.Add(detailTxt);
+
+            card.Child = stack;
+            card.MouseLeftButtonUp += (s, e) =>
+            {
+                if (e.Handled) return;
+                try
+                {
+                    string reportKind;
+                    bool wantErr = isErr || item.Severity == "error_retry";
+                    string fullReport = AntigravityMonitorService.ReadLatestFullReport(item.ConvId, wantErr, out reportKind);
+                    if (!string.IsNullOrWhiteSpace(fullReport))
+                    {
+                        System.Windows.Clipboard.SetText(fullReport);
+                        if (_footerTime != null)
+                        {
+                            if (reportKind == "error")
+                                _footerTime.Text = en
+                                    ? string.Format("✓ Copied full error ({0} chars): {1}", fullReport.Length, item.Title)
+                                    : string.Format("✓ 已复制完整报错 ({0} 字)：{1}", fullReport.Length, item.Title);
+                            else
+                                _footerTime.Text = en
+                                    ? string.Format("✓ Copied full Antigravity report ({0} chars): {1}", fullReport.Length, item.Title)
+                                    : string.Format("✓ 已复制完整 Antigravity 报告 ({0} 字)：{1}", fullReport.Length, item.Title);
+                        }
+                    }
+                    else
+                    {
+                        if (_footerTime != null)
+                            _footerTime.Text = en
+                                ? ("ℹ️ No text report yet in transcript: " + item.Title)
+                                : ("ℹ️ 该对话暂未生成文本报告：" + item.Title);
+                    }
+                }
+                catch { }
+            };
+            return card;
+        }
+
+        public void RepositionNearPet(double podLeft, double podRight, double podCenterY)
+        {
+            if (_isUserPinned) return;
+            var wa = SystemParameters.WorkArea;
+            double spaceLeft = podLeft - wa.Left;
+            double spaceRight = wa.Right - podRight;
+            bool placeLeft = spaceLeft >= spaceRight;
+
+            double availSide = placeLeft ? spaceLeft : spaceRight;
+            double targetW = availSide >= 360
+                ? Math.Min(450, availSide - 18)
+                : Math.Min(420, wa.Width - 24);
+            Width = Math.Max(330, targetW);
+
+            if (_scrollViewer != null)
+            {
+                _scrollViewer.MaxHeight = Math.Min(460, Math.Max(220, wa.Height - 190));
+            }
+            UpdateLayout();
+
+            double panelW = ActualWidth > 0 ? ActualWidth : Width;
+            double panelH = ActualHeight > 0 ? ActualHeight : 360;
+            double gap = 4;
+
+            double rawLeft = placeLeft ? (podLeft - panelW - gap) : (podRight + gap);
+            Left = Math.Max(wa.Left + 8, Math.Min(wa.Right - panelW - 8, rawLeft));
+            Top = Math.Max(wa.Top + 10, Math.Min(wa.Bottom - panelH - 10, podCenterY - panelH / 2.0));
+        }
+    }
+
+    // =========================================================================
     // 高帧率零卡顿主悬浮窗（GPU 平滑悬浮 + 无软阴影 + Win32 轻量句柄缓存 + 后台异步截屏）
     // =========================================================================
     public class MainPetWindow : Window
@@ -2861,11 +4263,24 @@ namespace AibaiIIUPet
         private Button _screenBtn;
         private Button _chatBtn;
         private Button _exploreBtn;
+        private Button _monitorBtn;
         private Button _poseBtn;
         private Button _settingsBtn;
         private Button _sendBtn;
         private bool _isSettingsOpen = false;
         private MemoryStatusWindow _memoryWindow;
+        private ProjectMonitorWindow _monitorWindow;
+        private volatile bool _monitorPollInFlight = false;
+        private DateTime _lastMonitorPollUtc = DateTime.MinValue;
+        private ProjectMonitorSnapshot _lastMonitorSnapshot;
+        private ProjectMonitorSnapshot _lastRawMonitorSnapshot;
+        private readonly Dictionary<string, string> _notifiedErrorKeys = new Dictionary<string, string>();
+        private readonly Dictionary<string, DateTime> _dismissedConvState = new Dictionary<string, DateTime>();
+        private readonly Dictionary<string, string> _dismissedErrorFps = new Dictionary<string, string>();
+        private bool _showHiddenIdleOverride = false;
+        private bool _monitorDismissedForMulti = false;
+        private int _runningProjectsCount = 0;
+        private int _errorProjectsCount = 0;
 
         // 双定时器分离：33ms GPU 平滑物理插值 + 3s 后台低优先级窗口巡检（彻底消除每秒 UI 卡顿！）
         private DispatcherTimer _smoothMotionTimer;
@@ -3126,6 +4541,7 @@ namespace AibaiIIUPet
             _screenBtn = MakeQuickButton("👀看屏", "", (s, e) => TriggerScreenRoast());
             _chatBtn = MakeQuickButton("💬聊", "", (s, e) => ToggleChatBox());
             _exploreBtn = MakeQuickButton("🧭探索", "", (s, e) => TriggerMemoryAction("explore"));
+            _monitorBtn = MakeQuickButton("📡屏", "", (s, e) => ToggleMonitorWindow());
             _teaBtn = MakeQuickButton("☕" + _config.TeaPower, "", (s, e) => FeedHotTea());
             _poseBtn = MakeQuickButton("🔬姿", "", (s, e) => CyclePoseMode());
             _pomoBtn = MakeQuickButton("🍅钟", "", (s, e) => TogglePomodoro());
@@ -3133,6 +4549,7 @@ namespace AibaiIIUPet
             _barPanel.Children.Add(_screenBtn);
             _barPanel.Children.Add(_chatBtn);
             _barPanel.Children.Add(_exploreBtn);
+            _barPanel.Children.Add(_monitorBtn);
             _barPanel.Children.Add(_teaBtn);
             _barPanel.Children.Add(_poseBtn);
             _barPanel.Children.Add(_pomoBtn);
@@ -3274,7 +4691,7 @@ namespace AibaiIIUPet
             var btnBd = new SolidColorBrush(agy
                 ? System.Windows.Media.Color.FromRgb(191, 210, 244)
                 : System.Windows.Media.Color.FromRgb(140, 104, 73));
-            foreach (var btn in new Button[] { _screenBtn, _chatBtn, _exploreBtn, _teaBtn, _poseBtn, _pomoBtn, _settingsBtn })
+            foreach (var btn in new Button[] { _screenBtn, _chatBtn, _exploreBtn, _monitorBtn, _teaBtn, _poseBtn, _pomoBtn, _settingsBtn })
             {
                 if (btn == null) continue;
                 btn.Background = btnBg;
@@ -3325,9 +4742,42 @@ namespace AibaiIIUPet
             }
 
             UpdateTeaButtonVisual();
+            UpdateMonitorButtonVisual();
             if (_memoryWindow != null && !_memoryWindow.IsDisposedWindow)
             {
                 _memoryWindow.ApplyTheme(agy, _config != null ? _config.Language : "zh");
+            }
+            if (_monitorWindow != null && !_monitorWindow.IsDisposedWindow)
+            {
+                _monitorWindow.ApplyTheme(agy, _config != null ? _config.Language : "zh");
+            }
+        }
+
+        private void UpdateMonitorButtonVisual()
+        {
+            if (_monitorBtn == null) return;
+            bool agy = IsAgyTheme();
+            if (_errorProjectsCount > 0)
+            {
+                _monitorBtn.Content = "📡!" + _errorProjectsCount;
+                _monitorBtn.Foreground = new SolidColorBrush(agy
+                    ? System.Windows.Media.Color.FromRgb(220, 38, 38)
+                    : System.Windows.Media.Color.FromRgb(252, 165, 165));
+                _monitorBtn.BorderBrush = new SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 68, 68));
+            }
+            else if (_runningProjectsCount >= 2)
+            {
+                _monitorBtn.Content = "📡" + _runningProjectsCount;
+                _monitorBtn.Foreground = new SolidColorBrush(agy
+                    ? System.Windows.Media.Color.FromRgb(21, 128, 61)
+                    : System.Windows.Media.Color.FromRgb(110, 231, 183));
+            }
+            else
+            {
+                _monitorBtn.Content = T("📡屏", "📡Mon");
+                _monitorBtn.Foreground = new SolidColorBrush(agy
+                    ? System.Windows.Media.Color.FromRgb(30, 41, 59)
+                    : System.Windows.Media.Color.FromRgb(243, 226, 204));
             }
         }
 
@@ -3342,6 +4792,12 @@ namespace AibaiIIUPet
             _exploreBtn.ToolTip = T(
                 "自主翻阅桌面与项目目录，整理《资料圈手账》(-12" + ResUnitZh() + ")",
                 "Autonomously browse Desktop & projects into notebook (-12 " + ResNameEn() + ")");
+            if (_monitorBtn != null)
+            {
+                _monitorBtn.ToolTip = T(
+                    "打开/收起多项目实时进程监控屏（自动捕获模型不可用、报错与卡顿）",
+                    "Toggle Multi-Project Live Monitor (auto-alerts on model unavailable & errors)");
+            }
             _teaBtn.ToolTip = T(
                 "投喂 1 杯" + DrinkZh() + " (+10 " + ResNameZh() + "，归零将掀桌罢工！)",
                 "Feed 1 cup of " + DrinkEn() + " (+10 " + ResNameEn() + "; hits 0 -> strike!)");
@@ -3419,9 +4875,10 @@ namespace AibaiIIUPet
             string displayName = string.IsNullOrWhiteSpace(_config.PetName) ? "antigravity_pet" : _config.PetName.Trim();
             ShowBubble(
                 T("🚀 " + displayName + " 已上线", "🚀 " + displayName + " Ready"),
-                T("已启用" + (IsAgyTheme() ? "珠光极光悬浮舱 & 咖啡额度" : "暖茶休眠舱") + "！点「🧭探索」整理资料圈，右键或 ⚙️ 可传自定义形象与切换双语~",
-                  (IsAgyTheme() ? "Pearlescent Aurora Pod & Coffee Quota active!" : "Warm Tea Pod active!") + " Hover for Explore / Chat, or open ⚙️ for skins & EN/ZH."),
+                T("已启用" + (IsAgyTheme() ? "珠光极光悬浮舱 & 咖啡额度" : "暖茶休眠舱") + "！点「🧭探索」整理资料圈，点「📡屏」查看多项目实时进程~",
+                  (IsAgyTheme() ? "Pearlescent Aurora Pod & Coffee Quota active!" : "Warm Tea Pod active!") + " Click 📡Mon for live multi-project monitor, or ⚙️ for settings."),
                 9);
+            PollMultiProjectMonitorIfDue(true);
         }
 
         private void OnWindowClosing(object sender, System.ComponentModel.CancelEventArgs e)
@@ -3434,6 +4891,7 @@ namespace AibaiIIUPet
             catch { }
             try { if (_listener != null) _listener.Stop(); } catch { }
             try { if (_memoryWindow != null && !_memoryWindow.IsDisposedWindow) _memoryWindow.Close(); } catch { }
+            try { if (_monitorWindow != null && !_monitorWindow.IsDisposedWindow) _monitorWindow.Close(); } catch { }
             SaveConfig();
         }
 
@@ -3445,6 +4903,7 @@ namespace AibaiIIUPet
                 if (Visibility == Visibility.Visible)
                 {
                     if (_memoryWindow != null && _memoryWindow.IsVisible) _memoryWindow.Hide();
+                    if (_monitorWindow != null && _monitorWindow.IsVisible) _monitorWindow.Hide();
                     Hide();
                 }
                 else { Show(); Activate(); }
@@ -3501,7 +4960,7 @@ namespace AibaiIIUPet
             // 2. 物理钟摆阻尼回正与待机屏幕自由漫游巡航
             if (!_isDragging)
             {
-                if (_config.AutoRoam && eff == PetState.Idle && _config.TeaPower > 0 && !_isSettingsOpen && !_petImage.IsMouseOver && !_hoverBar.IsMouseOver && !_chatInputPanel.IsVisible && (_memoryWindow == null || !_memoryWindow.IsVisible))
+                if (_config.AutoRoam && eff == PetState.Idle && _config.TeaPower > 0 && !_isSettingsOpen && !_petImage.IsMouseOver && !_hoverBar.IsMouseOver && !_chatInputPanel.IsVisible && (_memoryWindow == null || !_memoryWindow.IsVisible) && (_monitorWindow == null || !_monitorWindow.IsVisible || _monitorWindow.IsUserPinned))
                 {
                     UpdateIdleRoaming();
                 }
@@ -3651,6 +5110,7 @@ namespace AibaiIIUPet
             }
 
             CheckPeriodicAutoRoast();
+            PollMultiProjectMonitorIfDue(false);
         }
 
         // 零开销 Win32 QueryFullProcessImageName + PID 字典缓存（替代极慢的 Process.GetProcessById）
@@ -3787,6 +5247,7 @@ namespace AibaiIIUPet
             _tiltAngle = Math.Max(-26.0, Math.Min(26.0, -vx * 1.35));
             _tiltTransform.Angle = _tiltAngle; // 拖拽时实时更新 GPU 旋转角，丝滑无延迟！
             if (_memoryWindow != null && _memoryWindow.IsVisible) RepositionMemoryWindow();
+            if (_monitorWindow != null && _monitorWindow.IsVisible && !_monitorWindow.IsUserPinned) RepositionMonitorWindow();
         }
 
         private void OnPetMouseLeftUp(object sender, MouseButtonEventArgs e)
@@ -3826,6 +5287,7 @@ namespace AibaiIIUPet
                 _config.Top = Top;
                 SaveConfig();
                 if (_memoryWindow != null && _memoryWindow.IsVisible) RepositionMemoryWindow();
+                if (_monitorWindow != null && _monitorWindow.IsVisible && !_monitorWindow.IsUserPinned) RepositionMonitorWindow();
                 if (moved > 140)
                     ShowBubble(T("🌀 陀螺仪回正中", "🌀 Gyro Re-centering"),
                                T("诶诶诶慢点拎！休眠舱里的" + DrinkZh() + "差点洒出来~", "Whoa easy there! Almost spilled my " + DrinkEn() + "~"), 5);
@@ -4224,6 +5686,7 @@ namespace AibaiIIUPet
                 FontFamily = IsAgyTheme() ? AuroraTheme.AgyFont : AuroraTheme.TeaFont
             };
             AddMenuItem(menu, T("👀 立即看屏锐评", "👀 Screen Vision Roast"), (s, e) => TriggerScreenRoast());
+            AddMenuItem(menu, T("📡 打开/收起多项目实时进程监控屏", "📡 Toggle Multi-Project Live Monitor"), (s, e) => ToggleMonitorWindow());
             AddMenuItem(menu, T("🧣 切换冬夏穿搭 (毛线帽围脖 / 墨镜)", "🧣 Cycle Seasonal Outfit (Hat / Shades)"), (s, e) => CycleSeasonOutfit());
             AddMenuItem(menu, T("🎮 切换待机娱乐活动 (魔方/火锅/听歌/掌机)", "🎮 Cycle Idle Mini-Activity"), (s, e) => CycleIdleEntertainment());
             AddMenuItem(menu, _config.AutoRoam ? T("🛸 暂停屏幕自由漫游溜达", "🛸 Pause Screen Roaming") : T("🛸 开启屏幕自由漫游溜达", "🛸 Resume Screen Roaming"), (s, e) => { _config.AutoRoam = !_config.AutoRoam; SaveConfig(); });
@@ -4236,7 +5699,12 @@ namespace AibaiIIUPet
             AddMenuItem(menu, _pomodoroActive ? T("🍅 停止番茄钟", "🍅 Stop Pomodoro") : T("🍅 开启 25 分钟番茄钟", "🍅 Start 25m Pomodoro"), (s, e) => TogglePomodoro());
             menu.Items.Add(new Separator());
             AddMenuItem(menu, T("⚙️ 打开控制台 (切换形象/上传PNG/双语)", "⚙️ Control Panel (Skins / Upload / Language)"), (s, e) => OpenSettingsWindow());
-            AddMenuItem(menu, T("🙈 隐藏休眠舱 (Win + Alt + P 唤回)", "🙈 Hide Pet (Win + Alt + P)"), (s, e) => Hide());
+            AddMenuItem(menu, T("🙈 隐藏休眠舱 (Win + Alt + P 唤回)", "🙈 Hide Pet (Win + Alt + P)"), (s, e) =>
+            {
+                if (_memoryWindow != null && _memoryWindow.IsVisible) _memoryWindow.Hide();
+                if (_monitorWindow != null && _monitorWindow.IsVisible) _monitorWindow.Hide();
+                Hide();
+            });
             AddMenuItem(menu, T("❌ 退出桌面宠物", "❌ Quit Pet"), (s, e) => Close());
             menu.IsOpen = true;
         }
@@ -4298,6 +5766,277 @@ namespace AibaiIIUPet
             _memoryWindow.Activate();
         }
 
+        public void RepositionMonitorWindow()
+        {
+            if (_monitorWindow == null || _monitorWindow.IsDisposedWindow || _monitorWindow.IsUserPinned) return;
+            double winW = ActualWidth > 0 ? ActualWidth : Width;
+            double podW = (_petImage != null && _petImage.ActualWidth > 0) ? _petImage.ActualWidth : (_petImage != null ? _petImage.Width : winW);
+            double podH = (_petImage != null && _petImage.ActualHeight > 0) ? _petImage.ActualHeight : (_petImage != null ? _petImage.Height : 144);
+            double bubbleH = _bubbleRow != null ? (_bubbleRow.ActualHeight > 0 ? _bubbleRow.ActualHeight : _bubbleRow.Height.Value) : 126;
+
+            double podCenterX = Left + winW / 2.0;
+            double podLeft = podCenterX - podW / 2.0;
+            double podRight = podCenterX + podW / 2.0;
+            double podCenterY = Top + bubbleH + podH / 2.0;
+            _monitorWindow.RepositionNearPet(podLeft, podRight, podCenterY);
+        }
+
+        public void ShowMonitorWindow(bool activate)
+        {
+            if (_monitorWindow == null || _monitorWindow.IsDisposedWindow)
+            {
+                _monitorWindow = new ProjectMonitorWindow(this);
+                _monitorWindow.Closed += (s, e) => { _monitorWindow = null; };
+            }
+            _monitorWindow.Topmost = _config.Topmost;
+            if (IsVisible && _monitorWindow.Owner != this) _monitorWindow.Owner = this;
+            _monitorWindow.SyncPrefs(_config.MonitorAlertOnError, _config.AutoOpenMonitorOnMultiProject, _config.MonitorAutoHideIdleMin);
+            _monitorWindow.ApplyTheme(IsAgyTheme(), _config.Language);
+            if (_lastMonitorSnapshot != null) _monitorWindow.RenderSnapshot(_lastMonitorSnapshot);
+            if (!_monitorWindow.IsUserPinned) RepositionMonitorWindow();
+            _monitorWindow.Show();
+            if (!_monitorWindow.IsUserPinned) RepositionMonitorWindow();
+            if (activate) _monitorWindow.Activate();
+            PollMultiProjectMonitorIfDue(true);
+        }
+
+        public void ToggleMonitorWindow()
+        {
+            if (_monitorWindow != null && !_monitorWindow.IsDisposedWindow && _monitorWindow.IsVisible)
+            {
+                OnMonitorManuallyDismissed();
+                _monitorWindow.Hide();
+            }
+            else
+            {
+                _monitorDismissedForMulti = false;
+                ShowMonitorWindow(true);
+            }
+        }
+
+        public void OnMonitorManuallyDismissed()
+        {
+            if (_runningProjectsCount >= 2) _monitorDismissedForMulti = true;
+        }
+
+        public void UpdateMonitorPrefs(bool alertOnError, bool autoMulti, int autoHideIdleMin)
+        {
+            _config.MonitorAlertOnError = alertOnError;
+            _config.AutoOpenMonitorOnMultiProject = autoMulti;
+            if (_config.MonitorAutoHideIdleMin != autoHideIdleMin)
+            {
+                _config.MonitorAutoHideIdleMin = Math.Max(0, autoHideIdleMin);
+                _showHiddenIdleOverride = false;
+            }
+            SaveConfig();
+            RefreshMonitorDisplayFromRaw();
+        }
+
+        internal void DismissMonitorItem(ProjectSessionItem item)
+        {
+            if (item == null || string.IsNullOrEmpty(item.ConvId)) return;
+            if (item.Severity == "idle")
+            {
+                _dismissedConvState[item.ConvId] = item.LastUpdateUtc > DateTime.MinValue ? item.LastUpdateUtc : DateTime.UtcNow;
+            }
+            else if (!string.IsNullOrEmpty(item.ErrorFingerprint))
+            {
+                _dismissedErrorFps[item.ConvId] = item.ErrorFingerprint;
+            }
+            RefreshMonitorDisplayFromRaw();
+        }
+
+        public void ClearAllCompletedMonitorItems()
+        {
+            if (_lastRawMonitorSnapshot != null)
+            {
+                for (int i = 0; i < _lastRawMonitorSnapshot.Items.Count; i++)
+                {
+                    var it = _lastRawMonitorSnapshot.Items[i];
+                    if (it.Severity == "idle")
+                    {
+                        _dismissedConvState[it.ConvId] = it.LastUpdateUtc > DateTime.MinValue ? it.LastUpdateUtc : DateTime.UtcNow;
+                    }
+                }
+            }
+            _showHiddenIdleOverride = false;
+            RefreshMonitorDisplayFromRaw();
+        }
+
+        public void RestoreHiddenMonitorItems()
+        {
+            _dismissedConvState.Clear();
+            _dismissedErrorFps.Clear();
+            _showHiddenIdleOverride = true;
+            RefreshMonitorDisplayFromRaw();
+        }
+
+        private ProjectMonitorSnapshot BuildFilteredMonitorSnapshot(ProjectMonitorSnapshot raw)
+        {
+            if (raw == null) return null;
+            var filtered = new ProjectMonitorSnapshot
+            {
+                Connected = raw.Connected,
+                StatusMessage = raw.StatusMessage,
+                FetchedAtUtc = raw.FetchedAtUtc
+            };
+            int autoHideMin = _config != null ? _config.MonitorAutoHideIdleMin : 5;
+            DateTime nowUtc = DateTime.UtcNow;
+            int hiddenIdle = 0;
+
+            for (int i = 0; i < raw.Items.Count; i++)
+            {
+                var it = raw.Items[i];
+                if (it.Severity == "idle")
+                {
+                    DateTime disUtc;
+                    if (_dismissedConvState.TryGetValue(it.ConvId, out disUtc))
+                    {
+                        if (it.LastUpdateUtc <= disUtc.AddSeconds(2))
+                        {
+                            hiddenIdle++;
+                            continue;
+                        }
+                        else
+                        {
+                            _dismissedConvState.Remove(it.ConvId);
+                        }
+                    }
+                    if (!_showHiddenIdleOverride && autoHideMin > 0)
+                    {
+                        DateTime refUtc = it.LatestActivityUtc > DateTime.MinValue ? it.LatestActivityUtc : it.LastUpdateUtc;
+                        if (refUtc > DateTime.MinValue && (nowUtc - refUtc).TotalMinutes >= autoHideMin)
+                        {
+                            hiddenIdle++;
+                            continue;
+                        }
+                    }
+                }
+                else if (it.Severity == "error_model" || it.Severity == "error_api")
+                {
+                    string disFp;
+                    if (!string.IsNullOrEmpty(it.ErrorFingerprint)
+                        && _dismissedErrorFps.TryGetValue(it.ConvId, out disFp)
+                        && string.Equals(disFp, it.ErrorFingerprint, StringComparison.Ordinal))
+                    {
+                        hiddenIdle++;
+                        continue;
+                    }
+                }
+
+                filtered.Items.Add(it);
+                if (it.Severity == "error_model" || it.Severity == "error_api" || it.Severity == "error_retry")
+                    filtered.ErrorCount++;
+                if (string.Equals(it.RunState, "RUN_STATE_RUNNING", StringComparison.OrdinalIgnoreCase)
+                    || string.Equals(it.RunState, "RUN_STATE_CANCELLING", StringComparison.OrdinalIgnoreCase))
+                    filtered.RunningCount++;
+                if (it.Severity == "stalled")
+                    filtered.StalledCount++;
+            }
+
+            filtered.HiddenIdleCount = hiddenIdle;
+            return filtered;
+        }
+
+        private void RefreshMonitorDisplayFromRaw()
+        {
+            if (_lastRawMonitorSnapshot == null) return;
+            var filtered = BuildFilteredMonitorSnapshot(_lastRawMonitorSnapshot);
+            _lastMonitorSnapshot = filtered;
+            _runningProjectsCount = filtered.RunningCount;
+            _errorProjectsCount = filtered.ErrorCount;
+            UpdateMonitorButtonVisual();
+            if (_monitorWindow != null && !_monitorWindow.IsDisposedWindow && _monitorWindow.IsVisible)
+            {
+                _monitorWindow.RenderSnapshot(filtered);
+                if (!_monitorWindow.IsUserPinned) RepositionMonitorWindow();
+            }
+        }
+
+        public void TriggerMonitorRefreshNow()
+        {
+            PollMultiProjectMonitorIfDue(true);
+        }
+
+        private void PollMultiProjectMonitorIfDue(bool force)
+        {
+            if (_monitorPollInFlight) return;
+            bool monVisible = _monitorWindow != null && !_monitorWindow.IsDisposedWindow && _monitorWindow.IsVisible;
+            double minSec = force ? 1.5 : (monVisible ? 5.0 : 12.0);
+            if ((DateTime.UtcNow - _lastMonitorPollUtc).TotalSeconds < minSec) return;
+
+            _monitorPollInFlight = true;
+            _lastMonitorPollUtc = DateTime.UtcNow;
+            string lang = _config != null ? _config.Language : "zh";
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                ProjectMonitorSnapshot snap = null;
+                try
+                {
+                    snap = AntigravityMonitorService.FetchLiveSnapshot(lang);
+                }
+                catch { }
+                finally { _monitorPollInFlight = false; }
+
+                if (snap == null) return;
+                Dispatcher.BeginInvoke(new Action(() => HandleMonitorSnapshot(snap)));
+            });
+        }
+
+        private void HandleMonitorSnapshot(ProjectMonitorSnapshot snap)
+        {
+            _lastRawMonitorSnapshot = snap;
+            var filtered = BuildFilteredMonitorSnapshot(snap);
+            _lastMonitorSnapshot = filtered;
+            _runningProjectsCount = filtered.RunningCount;
+            _errorProjectsCount = filtered.ErrorCount;
+            if (_runningProjectsCount < 2) _monitorDismissedForMulti = false;
+            UpdateMonitorButtonVisual();
+
+            // 探测新增的模型不可用 / 异常报错（仅针对近 10 分钟内更新的会话，避免启动时对历史旧错误报警）
+            ProjectSessionItem newlyErrored = null;
+            DateTime nowUtc = DateTime.UtcNow;
+            for (int i = 0; i < filtered.Items.Count; i++)
+            {
+                var it = filtered.Items[i];
+                if (string.IsNullOrEmpty(it.ErrorFingerprint)) continue;
+                bool isRecent = it.LatestActivityUtc > DateTime.MinValue && (nowUtc - it.LatestActivityUtc).TotalMinutes <= 10.0;
+                if (!isRecent) continue;
+                string prevFp;
+                if (!_notifiedErrorKeys.TryGetValue(it.ConvId, out prevFp) || !string.Equals(prevFp, it.ErrorFingerprint, StringComparison.Ordinal))
+                {
+                    _notifiedErrorKeys[it.ConvId] = it.ErrorFingerprint;
+                    if (newlyErrored == null) newlyErrored = it;
+                }
+            }
+
+            if (newlyErrored != null && _config.MonitorAlertOnError)
+            {
+                bool isModelErr = newlyErrored.Severity == "error_model";
+                ShowBubble(
+                    isModelErr
+                        ? T("🚨 模型不可用/额度告警", "🚨 Model Unavailable Alert")
+                        : T("🚨 项目对话异常中断", "🚨 Project Conversation Error"),
+                    string.Format("【{0}】\n{1}", newlyErrored.Title, newlyErrored.Detail),
+                    35);
+                if (_monitorWindow == null || _monitorWindow.IsDisposedWindow || !_monitorWindow.IsVisible)
+                {
+                    ShowMonitorWindow(false);
+                }
+            }
+            else if (_config.AutoOpenMonitorOnMultiProject && filtered.RunningCount >= 2 && !_monitorDismissedForMulti
+                && (_monitorWindow == null || _monitorWindow.IsDisposedWindow || !_monitorWindow.IsVisible))
+            {
+                ShowMonitorWindow(false);
+            }
+
+            if (_monitorWindow != null && !_monitorWindow.IsDisposedWindow && _monitorWindow.IsVisible)
+            {
+                _monitorWindow.RenderSnapshot(filtered);
+                if (!_monitorWindow.IsUserPinned) RepositionMonitorWindow();
+            }
+        }
+
         private void UpdateWindowSizeForScale()
         {
             double s = Math.Max(0.6, Math.Min(2.2, _config.Scale));
@@ -4354,6 +6093,7 @@ namespace AibaiIIUPet
                 Top = Math.Max(wa.Top + 4, Math.Min(wa.Bottom - newH - 4, oldBottom - newH));
             }
             if (_memoryWindow != null && _memoryWindow.IsVisible) RepositionMemoryWindow();
+            if (_monitorWindow != null && _monitorWindow.IsVisible && !_monitorWindow.IsUserPinned) RepositionMonitorWindow();
         }
 
         public void ApplyConfigChanges()
@@ -4367,6 +6107,11 @@ namespace AibaiIIUPet
             {
                 _memoryWindow.Topmost = _config.Topmost;
                 if (_memoryWindow.IsVisible) RepositionMemoryWindow();
+            }
+            if (_monitorWindow != null && !_monitorWindow.IsDisposedWindow)
+            {
+                _monitorWindow.Topmost = _config.Topmost;
+                if (_monitorWindow.IsVisible && !_monitorWindow.IsUserPinned) RepositionMonitorWindow();
             }
             ShowBubble(
                 T("⚙️ 设置已保存", "⚙️ Settings Saved"),
@@ -4468,7 +6213,7 @@ namespace AibaiIIUPet
                     {
                         ok = true,
                         running = true,
-                        version = "1.0.7",
+                        version = "1.0.8",
                         petName = _config.PetName,
                         customPersonaEnabled = !string.IsNullOrWhiteSpace(_config.CustomPersona),
                         activeSkin = _config.ActiveSkin,
@@ -4488,7 +6233,10 @@ namespace AibaiIIUPet
                         teaFedCount = _config.TeaFedCount,
                         completedTasksCount = _config.CompletedTasksCount,
                         toolCallsCount = _config.ToolCallsCount,
-                        pomodoroActive = _pomodoroActive
+                        pomodoroActive = _pomodoroActive,
+                        monitorVisible = (_monitorWindow != null && !_monitorWindow.IsDisposedWindow && _monitorWindow.IsVisible),
+                        runningProjectsCount = _runningProjectsCount,
+                        errorProjectsCount = _errorProjectsCount
                     });
                 }
                 else if (path == "/state")
@@ -4591,6 +6339,7 @@ namespace AibaiIIUPet
                             _liveAgentState = PetState.Idle;
                         }
                         RedrawPixelSprite(0.0);
+                        PollMultiProjectMonitorIfDue(true);
                     }));
                 }
                 else if (path == "/roast")
@@ -4630,8 +6379,13 @@ namespace AibaiIIUPet
                         else if (act == "hide")
                         {
                             if (_memoryWindow != null && _memoryWindow.IsVisible) _memoryWindow.Hide();
+                            if (_monitorWindow != null && _monitorWindow.IsVisible) _monitorWindow.Hide();
                             Hide();
                         }
+                        else if (act == "monitor") ToggleMonitorWindow();
+                        else if (act == "monitor_show") { _monitorDismissedForMulti = false; ShowMonitorWindow(false); }
+                        else if (act == "monitor_hide") { if (_monitorWindow != null && _monitorWindow.IsVisible) { OnMonitorManuallyDismissed(); _monitorWindow.Hide(); } }
+                        else if (act == "monitor_refresh") TriggerMonitorRefreshNow();
                         else if (act == "feed") FeedHotTea();
                         else if (act == "roast") TriggerScreenRoast();
                         else if (act == "explore") TriggerMemoryAction("explore");
